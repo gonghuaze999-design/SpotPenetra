@@ -49,7 +49,7 @@ export default function App() {
     return s
   }, [])
 
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => { if (authUser) refresh() }, [refresh, authUser])
 
   useEffect(() => {
     if (getToken()) {
@@ -63,13 +63,14 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!authUser) return
     const order: Record<string, number> = { high: 3, medium: 2, low: 1 }
     getRisks().then((rs) => {
       const m: Record<string, string> = {}
       rs.forEach((r) => { if (!m[r.source_id] || order[r.severity] > order[m[r.source_id]]) m[r.source_id] = r.severity })
       setRiskMap(m)
     }).catch(() => {})
-  }, [sources])
+  }, [sources, authUser])
 
   useEffect(() => {
     if (selected) getContracts(selected.id).then(setContracts).catch(() => setContracts([]))
@@ -134,6 +135,7 @@ export default function App() {
         <button onClick={async () => setRisks(await getRisks())}>⚠ 风险</button>
         <input ref={chatFileRef} type="file" accept=".txt,.html,.csv,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setChatSources(await importChat(f)); e.target.value = '' }} />
         <button onClick={() => chatFileRef.current?.click()}>导入聊天</button>
+        <button title="操作手册" onClick={() => window.open('/manual.html', '_blank')}>📖 手册</button>
         <span style={{ color: 'var(--text-mid)', fontSize: 12 }} className="mono">{authUser.username}</span>
         {authUser.role === 'admin' && <button onClick={() => setShowUsers(true)}>用户管理</button>}
         <button onClick={async () => { await logout(); setAuthUser(null) }}>退出</button>

@@ -30,6 +30,7 @@ async function apiFetch(url: string, opts: RequestInit = {}) {
 // ---------- 货源 ----------
 export async function listSources(): Promise<SourceRecord[]> {
   const r = await apiFetch('/api/sources')
+  if (!r.ok) return []
   return r.json()
 }
 
@@ -101,6 +102,7 @@ export interface LinkData {
 
 export async function listLinks(): Promise<LinkData[]> {
   const r = await apiFetch('/api/links')
+  if (!r.ok) return []
   return r.json()
 }
 
@@ -122,6 +124,7 @@ export interface RiskInfo {
 
 export async function getRisks(): Promise<RiskInfo[]> {
   const r = await apiFetch('/api/risks')
+  if (!r.ok) return []
   return r.json()
 }
 

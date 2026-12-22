@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpotPenetra 操作手册</title>
+<style>
+  :root{
+    --bg:#0a0e14; --surface:#111826; --elevated:#16202f; --hairline:#1c2735;
+    --text-hi:#e8eef6; --text-mid:#93a1b5; --text-low:#55637a; --accent:#2dd4bf; --accent-2:#14b8a6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:
+    radial-gradient(1000px 500px at 80% -10%,rgba(45,212,191,.07),transparent 60%),var(--bg);
+    color:var(--text-hi);line-height:1.7;-webkit-font-smoothing:antialiased}
+  .wrap{display:flex;min-height:100vh}
+  /* 侧边目录 */
+  nav{width:230px;flex:none;position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 18px;border-right:1px solid var(--hairline);background:rgba(13,20,32,.6)}
+  nav .logo{font-weight:800;font-size:18px;background:linear-gradient(90deg,var(--accent),#38bdf8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+  nav .sub{font-size:12px;color:var(--text-low);margin-bottom:20px}
+  nav a{display:block;color:var(--text-mid);text-decoration:none;padding:7px 10px;border-radius:6px;font-size:13px;margin-bottom:2px}
+  nav a:hover{background:var(--surface);color:var(--text-hi)}
+  /* 主内容 */
+  main{flex:1;max-width:880px;margin:0 auto;padding:40px 32px 80px}
+  h1{font-size:26px;margin:0 0 8px}
+  .intro{color:var(--text-mid);margin-bottom:8px}
+  .tips{font-size:13px;color:var(--accent);background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.2);border-radius:8px;padding:10px 14px;margin-bottom:32px}
+  section{margin-bottom:52px;scroll-margin-top:20px}
+  h2{font-size:20px;color:var(--accent);border-left:3px solid var(--accent);padding-left:12px;margin:0 0 14px}
+  h3{font-size:15px;margin:18px 0 8px}
+  p{margin:8px 0;font-size:14.5px}
+  ol,ul{margin:8px 0;padding-left:22px}
+  li{margin:5px 0;font-size:14.5px}
+  code{font-family:"SF Mono",Menlo,monospace;background:var(--elevated);padding:2px 6px;border-radius:4px;font-size:13px;color:var(--accent)}
+  .shot{margin:14px 0;border:1px solid var(--hairline);border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+  .shot img{width:100%;display:block}
+  .shot figcaption{font-size:12px;color:var(--text-low);padding:8px 12px;background:var(--surface)}
+  .step{display:flex;gap:10px;margin:8px 0;align-items:flex-start}
+  .step .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-2);color:#062;text-align:center;line-height:22px;font-weight:700;font-size:13px}
+  .kbd{border:1px solid var(--hairline);border-bottom-width:2px;border-radius:5px;padding:1px 7px;font-size:12px;color:var(--text-mid);background:var(--elevated)}
+  .note{border-left:3px solid #fbbf24;background:rgba(251,191,36,.07);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:13.5px;color:#fcd34d}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="logo">SpotPenetra</div>
+  <div class="sub">算力现货货源甄别系统</div>
+  <a href="#login">① 登录与注册</a>
+  <a href="#timeline">② 时间轴主页</a>
+  <a href="#form">③ 新货源填报</a>
+  <a href="#detail">④ 货源详情</a>
+  <a href="#lineage">⑤ 血缘树</a>
+  <a href="#penetra">⑥ Penetra 穿透</a>
+  <a href="#risks">⑦ 风险预警</a>
+  <a href="#users">⑧ 用户管理</a>
+  <a href="#finder">⑨ Finder 反查</a>
+  <a href="#chat">⑩ 聊天记录导入</a>
+</nav>
+
+<main>
+  <h1>SpotPenetra 操作手册</h1>
+  <p class="intro">B300/H200 现货货源的血缘追踪与空单甄别工具 · 单机私有 · 本机运行</p>
+  <div class="tips">💡 核心逻辑：把每条货源信息挂到时间轴上 → 用「配置单图片指纹 + 型号 + 合同 + 交易」做相似度穿透 → 识别「同一批货被多层转卖、上游已卖下游还在报」的空单。</div>
+
+  <!-- 登录 -->
+  <section id="login">
+    <h2>① 登录与注册</h2>
+    <div class="step"><span class="n">1</span><div>打开系统后进入登录页。管理员账号 <code>admin</code>，密码 <code>mcfly1201</code>。</div></div>
+    <div class="step"><span class="n">2</span><div>新用户点右上角「<b>注册</b>」——需填写用户名、密码、<b>手机号码</b>，提交后进入「待审批」状态。</div></div>
+    <div class="step"><span class="n">3</span><div>管理员在「用户管理」里审批通过后，新用户即可登录。</div></div>
+    <figure class="shot"><img src="/manual/01-login.png" alt="登录页"><figcaption>登录 / 注册页面</figcaption></figure>
+    <div class="note">⚠️ 注册的手机号是必填项；未经管理员审批的账户无法登录。</div>
+  </section>
+
+  <!-- 时间轴 -->
+  <section id="timeline">
+    <h2>② 时间轴主页</h2>
+    <p>登录后进入时间轴，所有货源按时间铺开。<b>每天的「第一个货源」是大卡片，当天其余货源缩进、字号略小排在下面</b>，一眼看清当天报单情况。</p>
+    <ul>
+      <li><b>缩放 / 平移</b>：<span class="kbd">滚轮</span> 缩放，<span class="kbd">拖拽</span> 平移；底部 mini-map 点按定位，右上角「重置视图」回到全览。</li>
+      <li><b>筛选</b>：左侧按「型号类型 / 状态 / 货主关键词」过滤。</li>
+      <li><b>高亮</b>：点时间轴空白处框出当天；点单个货源只亮它自己。</li>
+      <li><b>节点标识</b>：左侧色条=状态，左上角红/黄点=风险，右上角圆点=血缘簇颜色。</li>
+    </ul>
+    <figure class="shot"><img src="/manual/02-timeline.png" alt="时间轴主页"><figcaption>时间轴主页：主子层级 + 血缘连线 + 成交量密度带</figcaption></figure>
+  </section>
+
+  <!-- 填报 -->
+  <section id="form">
+    <h2>③ 新货源填报</h2>
+    <div class="step"><span class="n">1</span><div>点顶栏「<b>+ 新货源</b>」。</div></div>
+    <div class="step"><span class="n">2</span><div>在大输入框里<b>上传配置单图</b>（可多张）、<b>粘贴聊天记录</b>、或直接<b>打字说明</b>；也可上传合同附件（主合同/居间服务合同）。</div></div>
+    <div class="step"><span class="n">3</span><div>点「<b>🔍 一键解析</b>」→ 系统用 AI 自动识别型号、厂商、显存规格、网卡、散热、整机状态、价格、数量、交易类型、状态等字段。</div></div>
+    <div class="step"><span class="n">4</span><div>核对回填的字段（总价自动算出），在「备注」里填写<b>大小合同 / 非标约定</b>，点「<b>入库</b>」。</div></div>
+    <figure class="shot"><img src="/manual/03-form.png" alt="新货源填报"><figcaption>填报页：上传/粘贴 → 一键解析 → 回填 → 入库</figcaption></figure>
+  </section>
+
+  <!-- 详情 -->
+  <section id="detail">
+    <h2>④ 货源详情</h2>
+    <p>点时间轴上的任意货源卡片，右侧滑出<b>详情抽屉</b>，展示完整字段：型号、配置、交易类型、单价/数量/总价、所在地、货方主体、状态、交易流程、备注（大小合同）、合同模版、关联关系。</p>
+    <ul>
+      <li><b>编辑</b>：修改字段（每次修改都留日志）。</li>
+      <li><b>删除</b>：删除该货源（含配置单、合同、关联，不可恢复，需确认）。</li>
+      <li><b>血缘树</b> / <b>Penetra 穿透</b>：见下方。</li>
+      <li><b>关联关系</b>：已确认的关联可「撤回」。</li>
+    </ul>
+    <figure class="shot"><img src="/manual/04-detail.png" alt="货源详情"><figcaption>详情抽屉：完整字段 + 编辑/删除/血缘/穿透入口</figcaption></figure>
+  </section>
+
+  <!-- 血缘 -->
+  <section id="lineage">
+    <h2>⑤ 血缘树</h2>
+    <p>详情抽屉点「<b>血缘树</b>」→ 看这条货源所在的<b>转手链</b>：从最早出现到最新，按时间列出每个节点（时间 / 编号 / 货主 / 价格 / 状态），中间标注关联类型（同一货源 / 同一批货 / 同一货主 / 同配置 / 疑似）。</p>
+    <p>点「<b>导出报告</b>」生成可打印的 HTML 还原报告，可直接给老板 / 风控。</p>
+    <figure class="shot"><img src="/manual/05-lineage.png" alt="血缘树"><figcaption>血缘树：一条货的完整转手链</figcaption></figure>
+  </section>
+
+  <!-- Penetra -->
+  <section id="penetra">
+    <h2>⑥ Penetra 穿透</h2>
+    <p>详情抽屉点「<b>Penetra 穿透</b>」→ 系统自动对该货源<b>之前的所有历史货源</b>做六维相似度匹配（配置单图片 / 合同模版 / 配置内容 / 交易 / 货主 / 时空），按综合分排序列出候选与证据。</p>
+    <div class="step"><span class="n">1</span><div>看命中的候选（型号不同会自动排除，不会出现）。</div></div>
+    <div class="step"><span class="n">2</span><div>选「<b>关联类型</b>」→ 点「<b>确认关联</b>」，两货源连成血缘。</div></div>
+    <figure class="shot"><img src="/manual/06-penetra.png" alt="Penetra 穿透"><figcaption>Penetra 结果：候选 + 各维度得分 + 确认关联</figcaption></figure>
+  </section>
+
+  <!-- 风险 -->
+  <section id="risks">
+    <h2>⑦ 风险预警</h2>
+    <p>点顶栏「<b>⚠ 风险</b>」查看空单预警，按严重程度分级：</p>
+    <ul>
+      <li><b style="color:#f87171">高危</b>：已交易后再现（上游已卖、下游还在报同图货源 = 空单）。</li>
+      <li><b style="color:#fbbf24">中危</b>：同图复现、货主漂移（同配置换货主）。</li>
+      <li><b style="color:#64748b">低危</b>：信息残缺（缺价格/数量/型号等）。</li>
+    </ul>
+    <p>时间轴上的风险节点左上角也有对应颜色的小圆点。</p>
+    <figure class="shot"><img src="/manual/07-risks.png" alt="风险预警"><figcaption>风险预警面板</figcaption></figure>
+  </section>
+
+  <!-- 用户管理 -->
+  <section id="users">
+    <h2>⑧ 用户管理（管理员）</h2>
+    <p>管理员登录后，顶栏有「<b>用户管理</b>」按钮，可查看所有注册用户并对「待审批」用户「<b>通过</b>」或「<b>拒绝</b>」。</p>
+    <figure class="shot"><img src="/manual/08-users.png" alt="用户管理"><figcaption>用户管理：审批新注册用户</figcaption></figure>
+  </section>
+
+  <!-- Finder -->
+  <section id="finder">
+    <h2>⑨ Finder 全局反查</h2>
+    <div class="step"><span class="n">1</span><div>顶栏输入<b>公司名 / 参数</b>（如 <code>B300 288GB 香港</code>）→ 点「Finder」。</div></div>
+    <div class="step"><span class="n">2</span><div>或点「<b>📷 图查</b>」上传一张配置单图 → 直接按图反查历史货源。</div></div>
+    <p>结果按匹配度排序，展示各维度命中情况。</p>
+  </section>
+
+  <!-- 聊天导入 -->
+  <section id="chat">
+    <h2>⑩ 聊天记录批量导入</h2>
+    <div class="step"><span class="n">1</span><div>用第三方工具（微信 PC 端 WeChatExporter / 安卓「留痕」）把聊天记录导出为 <b>TXT / HTML</b> 格式。</div></div>
+    <div class="step"><span class="n">2</span><div>顶栏点「<b>导入聊天</b>」→ 上传文件 → 系统自动识别出所有货源报价（忽略闲聊、提取时间）。</div></div>
+    <div class="step"><span class="n">3</span><div>核对识别结果 → 点「<b>全部入库</b>」。</div></div>
+  </section>
+
+  <p style="color:var(--text-low);font-size:12px;border-top:1px solid var(--hairline);padding-top:16px;margin-top:40px">SpotPenetra 操作手册 · 本机运行 · 数据本地存储</p>
+</main>
+</div>
+</body>
+</html>
