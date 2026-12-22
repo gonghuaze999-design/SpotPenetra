@@ -59,6 +59,19 @@ export async function getContracts(id: string): Promise<ContractInfo[]> {
   return r.json()
 }
 
+export interface RiskInfo {
+  source_id: string
+  record_no: string
+  type: string
+  reason: string
+  severity: string
+}
+
+export async function getRisks(): Promise<RiskInfo[]> {
+  const r = await fetch('/api/risks')
+  return r.json()
+}
+
 export async function penetra(id: string): Promise<MatchResult[]> {
   const r = await fetch(`/api/sources/${id}/penetra`, { method: 'POST' })
   return r.json()

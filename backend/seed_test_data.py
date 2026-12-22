@@ -10,6 +10,7 @@
 """
 import hashlib
 import json
+import random
 import shutil
 import uuid
 from datetime import datetime, timezone
@@ -23,7 +24,7 @@ from app.models import (
     Cluster, ConfigSheet, ConfigSheetFile, ContractFile, ContractTemplate,
     EditLog, Link, RawMaterial, SourceRecord,
 )
-from app.services import images
+from app.services import contract_text, images
 
 db = SessionLocal()
 
@@ -33,12 +34,21 @@ def _dt(m, d, h=10):
 
 
 def _img(text):
-    img = Image.new("RGB", (540, 340), (26, 36, 48))
+    rnd = random.Random(int(hashlib.md5(text.encode("utf-8")).hexdigest()[:8], 16))
+    img = Image.new("RGB", (540, 340), (24, 32, 44))
     dr = ImageDraw.Draw(img)
-    dr.rectangle([14, 14, 526, 326], outline=(180, 200, 210))
+    # 种子化随机纹理：同文本同纹理，不同文本纹理迥异（让 dHash 能区分）
+    for _ in range(50):
+        x0 = rnd.randint(0, 520)
+        y0 = rnd.randint(0, 320)
+        x1 = x0 + rnd.randint(15, 120)
+        y1 = y0 + rnd.randint(8, 55)
+        c = (rnd.randint(35, 210), rnd.randint(35, 210), rnd.randint(35, 210))
+        dr.rectangle([x0, y0, x1, y1], fill=c)
+    dr.rectangle([14, 14, 526, 326], outline=(220, 228, 236))
     dr.text((28, 24), "现货报价单", fill=(255, 255, 255))
     for i, line in enumerate(text.split("\n")):
-        dr.text((28, 64 + i * 30), line, fill=(225, 238, 244))
+        dr.text((28, 64 + i * 30), line, fill=(255, 255, 255))
     buf = BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
@@ -78,8 +88,11 @@ def add(no, dt, trade_type, price, currency, quantity, location, config_type, cp
         (fdir / "contract.pdf").write_bytes(cb)
         tpl = ContractTemplate(id=uuid.uuid4().hex, source_id=sid, type="主合同")
         db.add(tpl)
+        text = contract_text.extract_text(cb, "contract.pdf")
         db.add(ContractFile(id=uuid.uuid4().hex, contract_id=tpl.id,
-                            path=f"{sid}/contract.pdf", file_hash=hashlib.sha256(cb).hexdigest()))
+                            path=f"{sid}/contract.pdf", file_hash=hashlib.sha256(cb).hexdigest(),
+                            text_content=text or None,
+                            party_names=json.dumps(contract_text.extract_parties(text), ensure_ascii=False) if text else None))
 
 
 # ============ 共用指纹（同批货同图同合同）============

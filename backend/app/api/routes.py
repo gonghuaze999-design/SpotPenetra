@@ -22,7 +22,7 @@ from ..models import (
     SourceRecord,
 )
 from ..schemas.schemas import LinkCreate, ParseOut, SourceCreate, SourceOut, SourceUpdate
-from ..services import gemini_client, images, matching
+from ..services import contract_text, gemini_client, images, matching, risk
 
 router = APIRouter()
 
@@ -213,11 +213,15 @@ async def upload_contracts(
     for f in files:
         data = await f.read()
         rel = _save_media(source_id, f.filename or "contract", data)
+        text = contract_text.extract_text(data, f.filename or "")
+        parties = contract_text.extract_parties(text)
         db.add(ContractFile(
             id=uuid.uuid4().hex,
             contract_id=tpl.id,
             path=rel,
             file_hash=hashlib.sha256(data).hexdigest(),
+            text_content=text or None,
+            party_names=json.dumps(parties, ensure_ascii=False) if parties else None,
         ))
     db.commit()
     return {"ok": True, "contract_id": tpl.id, "files": len(files)}
@@ -232,6 +236,12 @@ def penetra(source_id: str, db: Session = Depends(get_db)):
     rec.scan_state = "done"
     db.commit()
     return results
+
+
+@router.get("/risks")
+def list_risks(db: Session = Depends(get_db)):
+    """空单/风险预警列表（R1/R2/R5/R6）。"""
+    return risk.compute_risks(db)
 
 
 @router.get("/links")
