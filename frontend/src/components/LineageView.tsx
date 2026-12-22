@@ -39,12 +39,56 @@ export default function LineageView({ source, sources, links, onClose }: Props) 
     }
   })
 
+  const handleExport = () => {
+    const rows = cluster.map((s, i) => {
+      const prev = i > 0 ? cluster[i - 1] : null
+      const type = prev ? linkByPair.get(`${prev.id}-${s.id}`) : null
+      return `<tr>
+        <td>${new Date(s.event_time).toISOString().slice(0, 10)}</td>
+        <td>${s.record_no}</td>
+        <td>${s.config_type ?? '—'}</td>
+        <td>${s.seller_entity ?? '货主未知'}</td>
+        <td>${s.price != null ? `${s.price}万${s.currency ?? ''}` : '—'}</td>
+        <td>${s.quantity ?? '—'}台</td>
+        <td>${s.status}</td>
+        <td>${type ? (LINK_LABEL[type] ?? type) : '—'}</td>
+      </tr>`
+    }).join('')
+    const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>货源血缘还原报告</title>
+<style>
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;margin:32px;color:#1a2332;line-height:1.6}
+  h1{font-size:20px;border-bottom:2px solid #0f766e;padding-bottom:10px;margin:0 0 8px}
+  .meta{color:#5b6b7a;font-size:13px;margin-bottom:24px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid #d8dee4;padding:8px 10px;text-align:left}
+  th{background:#e6f2f0;color:#0b5d57}
+  tr:nth-child(even) td{background:#f4f6f8}
+  .foot{margin-top:24px;font-size:12px;color:#8a94a0}
+</style></head><body>
+<h1>货源血缘还原报告</h1>
+<div class="meta">标的：${source.record_no} · ${source.config_type ?? '—'} · 血缘节点 ${cluster.length} 个 · 生成时间 ${new Date().toLocaleString('zh-CN')}</div>
+<table><thead><tr><th>时间</th><th>编号</th><th>型号</th><th>货主</th><th>价格</th><th>数量</th><th>状态</th><th>关联</th></tr></thead>
+<tbody>${rows}</tbody></table>
+<div class="foot">本报告由 SpotPenetra 自动生成，用于货源流转复盘与空单甄别。</div>
+</body></html>`
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${source.record_no}_血缘报告.html`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="overlay">
       <div className="panel" style={{ width: 560 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <b>血缘树 · {cluster.length} 个节点</b>
-          <button className="ghost" onClick={onClose}>关闭</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="primary" style={{ padding: '6px 12px', fontSize: 12 }} onClick={handleExport}>导出报告</button>
+            <button className="ghost" onClick={onClose}>关闭</button>
+          </div>
         </div>
 
         {cluster.length <= 1 && <div className="muted">该货源暂无关联关系</div>}

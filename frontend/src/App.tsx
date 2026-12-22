@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createLink, deleteLink, deleteSource, finder, getContracts, getRisks, listLinks, listSources, penetra } from './api'
-import type { RiskInfo } from './api'
+import { createLink, deleteLink, deleteSource, finder, getContracts, getRisks, importChat, listLinks, listSources, penetra } from './api'
+import type { ChatSource, RiskInfo } from './api'
 import type { ContractInfo, MatchResult, SourceRecord } from './types'
 import { CONFIG_TYPES, STATUSES } from './constants'
 import Timeline, { type LinkData } from './components/Timeline'
@@ -9,6 +9,7 @@ import MatchPanel from './components/MatchPanel'
 import EditForm from './components/EditForm'
 import LineageView from './components/LineageView'
 import RisksPanel from './components/RisksPanel'
+import ChatImportPanel from './components/ChatImportPanel'
 
 function ConfigLine({ cp }: { cp: SourceRecord['config_params'] }) {
   if (!cp) return null
@@ -30,7 +31,9 @@ export default function App() {
   const [filterSeller, setFilterSeller] = useState('')
   const [lineage, setLineage] = useState<SourceRecord | null>(null)
   const [risks, setRisks] = useState<RiskInfo[] | null>(null)
+  const [chatSources, setChatSources] = useState<ChatSource[] | null>(null)
   const finderFileRef = useRef<HTMLInputElement>(null)
+  const chatFileRef = useRef<HTMLInputElement>(null)
 
   const refresh = useCallback(async () => {
     const s = await listSources().catch(() => [] as SourceRecord[])
@@ -100,6 +103,8 @@ export default function App() {
         <input ref={finderFileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) runFinder(f); e.target.value = '' }} />
         <button title="上传图片反查" onClick={() => finderFileRef.current?.click()}>📷 图查</button>
         <button onClick={async () => setRisks(await getRisks())}>⚠ 风险</button>
+        <input ref={chatFileRef} type="file" accept=".txt,.html,.csv,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setChatSources(await importChat(f)); e.target.value = '' }} />
+        <button onClick={() => chatFileRef.current?.click()}>导入聊天</button>
         <span className="live">LIVE ●</span>
         <button className="primary" onClick={() => setShowForm(true)}>+ 新货源</button>
       </div>
@@ -222,6 +227,7 @@ export default function App() {
       {matches && <MatchPanel title={matches.title} results={matches.results} onConfirm={matches.confirm ? confirm : undefined} onClose={() => setMatches(null)} />}
       {lineage && <LineageView source={lineage} sources={sources} links={links} onClose={() => setLineage(null)} />}
       {risks && <RisksPanel risks={risks} onClose={() => setRisks(null)} />}
+      {chatSources && <ChatImportPanel sources={chatSources} onDone={refresh} onClose={() => setChatSources(null)} />}
     </>
   )
 }

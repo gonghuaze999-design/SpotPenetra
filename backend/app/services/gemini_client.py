@@ -204,3 +204,58 @@ def parse_source(images: List[tuple[bytes, str]], text: str = "") -> dict:
         return {"raw": raw, "parse_error": True}
 
     return _normalize(parsed)
+
+
+# 聊天记录批量抽取：一次返回多个货源
+CHAT_SCHEMA = types.Schema(
+    type="ARRAY",
+    items=types.Schema(type="OBJECT", properties={
+        "trade_type": types.Schema(type="STRING", enum=["国内现货", "香港现货", "境外其他地区现货"]),
+        "price": types.Schema(type="NUMBER", description="单价，万元/台"),
+        "currency": types.Schema(type="STRING", enum=["CNY", "USD"]),
+        "quantity": types.Schema(type="INTEGER"),
+        "location": types.Schema(type="STRING"),
+        "config_type": types.Schema(type="STRING", enum=["B300", "H200", "B200", "GB300", "GB200", "H200 SXM模组"]),
+        "status": types.Schema(type="STRING", enum=["已交易", "暂停交易", "放货中", "未知"]),
+        "seller_entity": types.Schema(type="STRING"),
+        "trade_flow": types.Schema(type="STRING"),
+        "config_params": types.Schema(type="OBJECT", properties={
+            "brand": types.Schema(type="STRING", enum=["戴尔", "超微", "技嘉", "华硕", "联想"]),
+            "memory_spec": types.Schema(type="STRING", enum=["2T", "3T", "4T"]),
+            "network": types.Schema(type="STRING", enum=["CX7", "CX8"]),
+            "cooling": types.Schema(type="STRING", enum=["液冷", "风冷"]),
+            "condition": types.Schema(type="STRING", enum=["全新整机未拆", "全新整机拆模组", "入境后组装", "国内组装机"]),
+        }),
+        "event_time": types.Schema(type="STRING", description="该消息日期 YYYY-MM-DD，没有则省略"),
+    }),
+)
+
+
+CHAT_PROMPT = """你是算力服务器现货聊天记录解析器。从给定聊天记录里找出所有 B300/H200 等货源报价，输出一个 JSON 数组，每条是一个货源。忽略闲聊、寒暄、无关消息。
+
+每条货源字段：trade_type、price(万元/台)、currency、quantity(台)、location、config_type(B300/H200/B200/GB300/GB200/H200 SXM模组)、config_params(brand/memory_spec/network/cooling/condition)、seller_entity(报货人/公司)、trade_flow、status、event_time(该消息日期 YYYY-MM-DD)。
+没有实际货源信息的聊天记录，返回空数组 []。
+"""
+
+
+def parse_chat(text: str) -> list:
+    """从聊天记录文本批量抽取货源信息，返回 list[dict]。"""
+    client = get_client()
+    response = client.models.generate_content(
+        model=config.GEMINI_MODEL,
+        contents=types.Content(parts=[types.Part.from_text(text=text)]),
+        config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=CHAT_SCHEMA, temperature=0.0),
+    )
+    raw = (response.text or "").strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`")
+        if raw.lower().startswith("json"):
+            raw = raw[4:]
+        raw = raw.strip()
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return []
+    if isinstance(parsed, list):
+        return [_normalize(item) for item in parsed if isinstance(item, dict)]
+    return []

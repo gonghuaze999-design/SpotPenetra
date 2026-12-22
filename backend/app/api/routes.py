@@ -238,6 +238,17 @@ def penetra(source_id: str, db: Session = Depends(get_db)):
     return results
 
 
+@router.post("/import-chat")
+async def import_chat(file: UploadFile = File(...)):
+    """批量导入聊天记录：解析文本 → Gemini 抽取多条货源。"""
+    data = await file.read()
+    text = data.decode("utf-8", errors="ignore")
+    if "<" in text[:200]:  # 简单去 HTML 标签
+        import re as _re
+        text = _re.sub(r"<[^>]+>", " ", text)
+    return gemini_client.parse_chat(text)
+
+
 @router.get("/risks")
 def list_risks(db: Session = Depends(get_db)):
     """空单/风险预警列表（R1/R2/R5/R6）。"""

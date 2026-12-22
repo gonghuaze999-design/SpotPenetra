@@ -72,6 +72,27 @@ export async function getRisks(): Promise<RiskInfo[]> {
   return r.json()
 }
 
+export interface ChatSource {
+  trade_type?: string | null
+  price?: number | null
+  currency?: string | null
+  quantity?: number | null
+  location?: string | null
+  config_type?: string | null
+  config_params?: Record<string, unknown> | null
+  seller_entity?: string | null
+  trade_flow?: string | null
+  status?: string | null
+  event_time?: string | null
+}
+
+export async function importChat(file: File): Promise<ChatSource[]> {
+  const fd = new FormData()
+  fd.append('file', file)
+  const r = await fetch('/api/import-chat', { method: 'POST', body: fd })
+  return r.json()
+}
+
 export async function penetra(id: string): Promise<MatchResult[]> {
   const r = await fetch(`/api/sources/${id}/penetra`, { method: 'POST' })
   return r.json()
