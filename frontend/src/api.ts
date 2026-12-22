@@ -1,7 +1,35 @@
 import type { MatchResult, ParseResult, SourceRecord } from './types'
 
+// ---------- token 管理 ----------
+let token: string | null = localStorage.getItem('sp_token')
+
+export function setToken(t: string | null) {
+  token = t
+  if (t) localStorage.setItem('sp_token', t)
+  else localStorage.removeItem('sp_token')
+}
+
+export function getToken() {
+  return token
+}
+
+async function apiFetch(url: string, opts: RequestInit = {}) {
+  const headers = new Headers(opts.headers)
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (opts.body && !(opts.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  const r = await fetch(url, { ...opts, headers })
+  if (r.status === 401) {
+    setToken(null)
+    window.dispatchEvent(new Event('sp-logout'))
+  }
+  return r
+}
+
+// ---------- 货源 ----------
 export async function listSources(): Promise<SourceRecord[]> {
-  const r = await fetch('/api/sources')
+  const r = await apiFetch('/api/sources')
   return r.json()
 }
 
@@ -9,43 +37,35 @@ export async function parseSource(files: File[], text: string): Promise<ParseRes
   const fd = new FormData()
   files.forEach((f) => fd.append('files', f))
   if (text) fd.append('text', text)
-  const r = await fetch('/api/parse', { method: 'POST', body: fd })
+  const r = await apiFetch('/api/parse', { method: 'POST', body: fd })
   return r.json()
 }
 
 export async function createSource(payload: Partial<SourceRecord>): Promise<SourceRecord> {
-  const r = await fetch('/api/sources', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  const r = await apiFetch('/api/sources', { method: 'POST', body: JSON.stringify(payload) })
   return r.json()
 }
 
 export async function updateSource(id: string, payload: Partial<SourceRecord>): Promise<SourceRecord> {
-  const r = await fetch(`/api/sources/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  const r = await apiFetch(`/api/sources/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
   return r.json()
 }
 
 export async function deleteSource(id: string): Promise<void> {
-  await fetch(`/api/sources/${id}`, { method: 'DELETE' })
+  await apiFetch(`/api/sources/${id}`, { method: 'DELETE' })
 }
 
 export async function uploadConfigSheets(id: string, files: File[]) {
   const fd = new FormData()
   files.forEach((f) => fd.append('files', f))
-  await fetch(`/api/sources/${id}/config-sheets`, { method: 'POST', body: fd })
+  await apiFetch(`/api/sources/${id}/config-sheets`, { method: 'POST', body: fd })
 }
 
 export async function uploadContracts(id: string, type: string, files: File[]) {
   const fd = new FormData()
   fd.append('contract_type', type)
   files.forEach((f) => fd.append('files', f))
-  await fetch(`/api/sources/${id}/contracts`, { method: 'POST', body: fd })
+  await apiFetch(`/api/sources/${id}/contracts`, { method: 'POST', body: fd })
 }
 
 export interface ContractInfo {
@@ -55,8 +75,41 @@ export interface ContractInfo {
 }
 
 export async function getContracts(id: string): Promise<ContractInfo[]> {
-  const r = await fetch(`/api/sources/${id}/contracts`)
+  const r = await apiFetch(`/api/sources/${id}/contracts`)
   return r.json()
+}
+
+export async function penetra(id: string): Promise<MatchResult[]> {
+  const r = await apiFetch(`/api/sources/${id}/penetra`, { method: 'POST' })
+  return r.json()
+}
+
+export async function finder(query: string, image?: File): Promise<MatchResult[]> {
+  const fd = new FormData()
+  if (query) fd.append('query', query)
+  if (image) fd.append('image', image)
+  const r = await apiFetch('/api/finder', { method: 'POST', body: fd })
+  return r.json()
+}
+
+export interface LinkData {
+  id: string
+  source_a_id: string
+  source_b_id: string
+  type: string
+}
+
+export async function listLinks(): Promise<LinkData[]> {
+  const r = await apiFetch('/api/links')
+  return r.json()
+}
+
+export async function createLink(sourceA: string, sourceB: string, type: string): Promise<void> {
+  await apiFetch('/api/links', { method: 'POST', body: JSON.stringify({ source_a_id: sourceA, source_b_id: sourceB, type }) })
+}
+
+export async function deleteLink(id: string): Promise<void> {
+  await apiFetch(`/api/links/${id}`, { method: 'DELETE' })
 }
 
 export interface RiskInfo {
@@ -68,7 +121,7 @@ export interface RiskInfo {
 }
 
 export async function getRisks(): Promise<RiskInfo[]> {
-  const r = await fetch('/api/risks')
+  const r = await apiFetch('/api/risks')
   return r.json()
 }
 
@@ -89,43 +142,52 @@ export interface ChatSource {
 export async function importChat(file: File): Promise<ChatSource[]> {
   const fd = new FormData()
   fd.append('file', file)
-  const r = await fetch('/api/import-chat', { method: 'POST', body: fd })
+  const r = await apiFetch('/api/import-chat', { method: 'POST', body: fd })
   return r.json()
 }
 
-export async function penetra(id: string): Promise<MatchResult[]> {
-  const r = await fetch(`/api/sources/${id}/penetra`, { method: 'POST' })
-  return r.json()
-}
-
-export async function finder(query: string, image?: File): Promise<MatchResult[]> {
-  const fd = new FormData()
-  if (query) fd.append('query', query)
-  if (image) fd.append('image', image)
-  const r = await fetch('/api/finder', { method: 'POST', body: fd })
-  return r.json()
-}
-
-export interface LinkData {
+// ---------- 认证 ----------
+export interface UserInfo {
   id: string
-  source_a_id: string
-  source_b_id: string
-  type: string
+  username: string
+  role: string
+  phone?: string
+  status?: string
 }
 
-export async function listLinks(): Promise<LinkData[]> {
-  const r = await fetch('/api/links')
+export async function register(username: string, password: string, phone: string): Promise<void> {
+  const r = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, password, phone }) })
+  if (!r.ok) throw new Error((await r.json()).detail ?? '注册失败')
+}
+
+export async function login(username: string, password: string): Promise<UserInfo> {
+  const r = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) })
+  if (!r.ok) throw new Error((await r.json()).detail ?? '登录失败')
+  const d = await r.json()
+  setToken(d.token)
+  return { id: '', username: d.username, role: d.role, phone: d.phone }
+}
+
+export async function logout(): Promise<void> {
+  await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+  setToken(null)
+}
+
+export async function me(): Promise<UserInfo> {
+  const r = await apiFetch('/api/auth/me')
+  if (!r.ok) throw new Error('未登录')
   return r.json()
 }
 
-export async function createLink(sourceA: string, sourceB: string, type: string): Promise<void> {
-  await fetch('/api/links', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ source_a_id: sourceA, source_b_id: sourceB, type }),
-  })
+export async function listUsers(): Promise<UserInfo[]> {
+  const r = await apiFetch('/api/auth/users')
+  return r.json()
 }
 
-export async function deleteLink(id: string): Promise<void> {
-  await fetch(`/api/links/${id}`, { method: 'DELETE' })
+export async function approveUser(id: string): Promise<void> {
+  await apiFetch(`/api/auth/users/${id}/approve`, { method: 'POST' })
+}
+
+export async function rejectUser(id: string): Promise<void> {
+  await apiFetch(`/api/auth/users/${id}/reject`, { method: 'POST' })
 }

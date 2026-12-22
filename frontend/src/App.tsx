@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createLink, deleteLink, deleteSource, finder, getContracts, getRisks, importChat, listLinks, listSources, penetra } from './api'
-import type { ChatSource, RiskInfo } from './api'
+import { createLink, deleteLink, deleteSource, finder, getContracts, getRisks, getToken, importChat, listLinks, listSources, logout, me, penetra } from './api'
+import type { ChatSource, RiskInfo, UserInfo } from './api'
 import type { ContractInfo, MatchResult, SourceRecord } from './types'
 import { CONFIG_TYPES, STATUSES } from './constants'
 import Timeline, { type LinkData } from './components/Timeline'
@@ -10,6 +10,8 @@ import EditForm from './components/EditForm'
 import LineageView from './components/LineageView'
 import RisksPanel from './components/RisksPanel'
 import ChatImportPanel from './components/ChatImportPanel'
+import AuthScreen from './components/AuthScreen'
+import UsersPanel from './components/UsersPanel'
 
 function ConfigLine({ cp }: { cp: SourceRecord['config_params'] }) {
   if (!cp) return null
@@ -31,7 +33,11 @@ export default function App() {
   const [filterSeller, setFilterSeller] = useState('')
   const [lineage, setLineage] = useState<SourceRecord | null>(null)
   const [risks, setRisks] = useState<RiskInfo[] | null>(null)
+  const [riskMap, setRiskMap] = useState<Record<string, string>>({})
   const [chatSources, setChatSources] = useState<ChatSource[] | null>(null)
+  const [authUser, setAuthUser] = useState<UserInfo | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [showUsers, setShowUsers] = useState(false)
   const finderFileRef = useRef<HTMLInputElement>(null)
   const chatFileRef = useRef<HTMLInputElement>(null)
 
@@ -44,6 +50,26 @@ export default function App() {
   }, [])
 
   useEffect(() => { refresh() }, [refresh])
+
+  useEffect(() => {
+    if (getToken()) {
+      me().then(setAuthUser).catch(() => setAuthUser(null)).finally(() => setAuthReady(true))
+    } else {
+      setAuthReady(true)
+    }
+    const onLogout = () => setAuthUser(null)
+    window.addEventListener('sp-logout', onLogout)
+    return () => window.removeEventListener('sp-logout', onLogout)
+  }, [])
+
+  useEffect(() => {
+    const order: Record<string, number> = { high: 3, medium: 2, low: 1 }
+    getRisks().then((rs) => {
+      const m: Record<string, string> = {}
+      rs.forEach((r) => { if (!m[r.source_id] || order[r.severity] > order[m[r.source_id]]) m[r.source_id] = r.severity })
+      setRiskMap(m)
+    }).catch(() => {})
+  }, [sources])
 
   useEffect(() => {
     if (selected) getContracts(selected.id).then(setContracts).catch(() => setContracts([]))
@@ -86,6 +112,9 @@ export default function App() {
   const myLinks = selected ? links.filter((l) => l.source_a_id === selected.id || l.source_b_id === selected.id) : []
   const selTotal = selected && selected.price && selected.quantity ? selected.price * selected.quantity : null
 
+  if (!authReady) return null
+  if (!authUser) return <AuthScreen onAuthed={(u) => setAuthUser(u)} />
+
   return (
     <>
       <div className="topbar">
@@ -105,6 +134,9 @@ export default function App() {
         <button onClick={async () => setRisks(await getRisks())}>⚠ 风险</button>
         <input ref={chatFileRef} type="file" accept=".txt,.html,.csv,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setChatSources(await importChat(f)); e.target.value = '' }} />
         <button onClick={() => chatFileRef.current?.click()}>导入聊天</button>
+        <span style={{ color: 'var(--text-mid)', fontSize: 12 }} className="mono">{authUser.username}</span>
+        {authUser.role === 'admin' && <button onClick={() => setShowUsers(true)}>用户管理</button>}
+        <button onClick={async () => { await logout(); setAuthUser(null) }}>退出</button>
         <span className="live">LIVE ●</span>
         <button className="primary" onClick={() => setShowForm(true)}>+ 新货源</button>
       </div>
@@ -140,7 +172,7 @@ export default function App() {
         </aside>
 
         <main className="main">
-          <Timeline sources={filteredSources} links={links} selectedId={selected?.id} onSelect={(id) => {
+          <Timeline sources={filteredSources} links={links} selectedId={selected?.id} risks={riskMap} onSelect={(id) => {
             const s = sources.find((x) => x.id === id)
             if (s) setSelected(s)
           }} />
@@ -228,6 +260,7 @@ export default function App() {
       {lineage && <LineageView source={lineage} sources={sources} links={links} onClose={() => setLineage(null)} />}
       {risks && <RisksPanel risks={risks} onClose={() => setRisks(null)} />}
       {chatSources && <ChatImportPanel sources={chatSources} onDone={refresh} onClose={() => setChatSources(null)} />}
+      {showUsers && <UsersPanel onClose={() => setShowUsers(false)} />}
     </>
   )
 }

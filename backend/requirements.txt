@@ -10,3 +10,7 @@ cryptography==42.0.8
 Pillow>=10,<11
 pypdf>=4.0
 docx2txt>=0.8
+torch==2.2.2
+transformers==4.40.0
+numpy==1.26.4
+huggingface-hub<0.23

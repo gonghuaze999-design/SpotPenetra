@@ -22,9 +22,9 @@ from ..models import (
     SourceRecord,
 )
 from ..schemas.schemas import LinkCreate, ParseOut, SourceCreate, SourceOut, SourceUpdate
-from ..services import contract_text, gemini_client, images, matching, risk
+from ..services import auth, clip, contract_text, gemini_client, images, matching, risk
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(auth.get_current_user)])
 
 
 def _utcnow() -> datetime:
@@ -176,12 +176,14 @@ async def upload_config_sheets(source_id: str, files: List[UploadFile] = File(..
     for f in files:
         data = await f.read()
         rel = _save_media(source_id, f.filename or "image", data)
+        emb = clip.embed_image(data)
         db.add(ConfigSheetFile(
             id=uuid.uuid4().hex,
             config_sheet_id=sheet.id,
             path=rel,
             phash=images.dhash(data),
             dhash=images.ahash(data),
+            embedding=json.dumps(emb) if emb else None,
         ))
     db.commit()
     return {"ok": True, "config_sheet_id": sheet.id, "files": len(files)}

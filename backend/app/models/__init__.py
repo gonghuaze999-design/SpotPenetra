@@ -1,4 +1,5 @@
 from .models import (
+    AuthSession,
     Cluster,
     ConfigSheet,
     ConfigSheetFile,
@@ -8,6 +9,7 @@ from .models import (
     Link,
     RawMaterial,
     SourceRecord,
+    User,
 )
 
 __all__ = [
@@ -20,4 +22,6 @@ __all__ = [
     "EditLog",
     "Link",
     "Cluster",
+    "User",
+    "AuthSession",
 ]

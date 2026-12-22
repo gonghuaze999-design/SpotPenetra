@@ -49,18 +49,46 @@ def _cfg(src: SourceRecord) -> dict:
     return v or {}
 
 
+def _clip_cosine(ea: str, eb: str) -> float:
+    try:
+        a = json.loads(ea)
+        b = json.loads(eb)
+        return sum(x * y for x, y in zip(a, b))
+    except Exception:
+        return 0.0
+
+
+def _clip_to_score(c: float) -> float:
+    if c >= 0.92:
+        return 1.0
+    if c >= 0.85:
+        return 0.8
+    if c >= 0.75:
+        return 0.55
+    return 0.0
+
+
 def _image_dim(db: Session, a_id: str, b_id: str) -> tuple:
     fa = (db.query(ConfigSheetFile).join(ConfigSheet)
-          .filter(ConfigSheet.source_id == a_id, ConfigSheetFile.phash.isnot(None)).all())
+          .filter(ConfigSheet.source_id == a_id).all())
     fb = (db.query(ConfigSheetFile).join(ConfigSheet)
-          .filter(ConfigSheet.source_id == b_id, ConfigSheetFile.phash.isnot(None)).all())
+          .filter(ConfigSheet.source_id == b_id).all())
     if not fa or not fb:
         return 0.0, False
-    best = 999
-    for x in fa:
-        for y in fb:
-            best = min(best, images.hamming(x.phash, y.phash))
-    return images.hamming_to_score(best), True
+    best = 0.0
+    # 1) pHash 指纹
+    pa = [f.phash for f in fa if f.phash]
+    pb = [f.phash for f in fb if f.phash]
+    if pa and pb:
+        d = min(images.hamming(x, y) for x in pa for y in pb)
+        best = max(best, images.hamming_to_score(d))
+    # 2) CLIP 语义嵌入
+    ea = [f.embedding for f in fa if f.embedding]
+    eb = [f.embedding for f in fb if f.embedding]
+    if ea and eb:
+        c = max(_clip_cosine(x, y) for x in ea for y in eb)
+        best = max(best, _clip_to_score(c))
+    return best, True
 
 
 def _contract_dim(db: Session, a_id: str, b_id: str) -> tuple:

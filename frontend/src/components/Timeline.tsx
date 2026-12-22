@@ -26,12 +26,13 @@ interface Props {
   sources: SourceRecord[]
   links: LinkData[]
   selectedId?: string | null
+  risks?: Record<string, string>
   onSelect: (id: string) => void
 }
 
 const dayOf = (s: SourceRecord) => new Date(s.event_time).toISOString().slice(0, 10)
 
-export default function Timeline({ sources, links, selectedId, onSelect }: Props) {
+export default function Timeline({ sources, links, selectedId, risks, onSelect }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const axisRef = useRef<SVGGElement>(null)
@@ -226,9 +227,11 @@ export default function Timeline({ sources, links, selectedId, onSelect }: Props
                 const cy = primary ? baselineY : childY(i - 1)
                 const sc = STATUS_COLOR[s.status] ?? '#64748b'
                 const isSel = selectedId === s.id || selectedDay === d
+                const riskSev = risks?.[s.id]
                 return (
                   <g key={s.id} onClick={(e) => { e.stopPropagation(); setSelectedDay(null); onSelect(s.id) }} style={{ cursor: 'pointer' }}>
                     {clusters.nodeColor[s.id] && <circle cx={cx + w / 2 - 6} cy={cy - h / 2 - 2} r={3} fill={clusters.nodeColor[s.id]} opacity={0.9} />}
+                    {riskSev && <circle cx={cx - w / 2 + 5} cy={cy - h / 2 + 5} r={3.5} fill={riskSev === 'high' ? '#f87171' : riskSev === 'medium' ? '#fbbf24' : '#64748b'} />}
                     <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={6} fill={isSel && primary ? '#13232a' : '#0e1622'} fillOpacity={0.94} stroke={isSel ? '#2dd4bf' : '#1d2a3a'} strokeWidth={1} />
                     <rect x={cx - w / 2} y={cy - h / 2} width={3.5} height={h} rx={1.75} fill={sc} />
                     <rect x={cx - w / 2 + 3.5} y={cy - h / 2} width={w - 3.5} height={h} rx={4} fill={sc} opacity={primary ? 0.07 : 0.04} />

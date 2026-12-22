@@ -69,6 +69,7 @@ class ConfigSheetFile(Base):
     phash = mapped_column(String(64), nullable=True)
     dhash = mapped_column(String(64), nullable=True)
     color_hist = mapped_column(Text, nullable=True)  # 颜色直方图 JSON
+    embedding = mapped_column(Text, nullable=True)   # CLIP 语义向量 JSON
     ocr_text = mapped_column(Text, nullable=True)
 
     config_sheet = relationship("ConfigSheet", back_populates="files")
@@ -147,3 +148,25 @@ class Cluster(Base):
     id = mapped_column(String(36), primary_key=True, default=gen_id)
     label = mapped_column(String(128), nullable=True)
     created_at = mapped_column(DateTime, default=utcnow)
+
+
+class User(Base):
+    __tablename__ = "user"
+
+    id = mapped_column(String(36), primary_key=True, default=gen_id)
+    username = mapped_column(String(64), unique=True, nullable=False, index=True)
+    password_hash = mapped_column(String(160), nullable=False)
+    phone = mapped_column(String(32), nullable=True)
+    role = mapped_column(String(16), nullable=False, default="user")  # admin / user
+    status = mapped_column(String(16), nullable=False, default="pending")  # pending / approved / rejected
+    created_at = mapped_column(DateTime, default=utcnow)
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_session"
+
+    id = mapped_column(String(36), primary_key=True, default=gen_id)
+    token = mapped_column(String(64), unique=True, nullable=False, index=True)
+    user_id = mapped_column(String(36), ForeignKey("user.id"), nullable=False)
+    created_at = mapped_column(DateTime, default=utcnow)
+    expires_at = mapped_column(DateTime, nullable=False)
