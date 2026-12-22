@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpotPenetra — 算力现货货源甄别系统 · 产品设计方案</title>
+<style>
+  :root {
+    --ink: #1a2332;
+    --accent: #0f766e;
+    --accent-strong: #0b5d57;
+    --accent-soft: #e6f2f0;
+    --muted: #5b6b7a;
+    --hairline: #d8dee4;
+    --bg-soft: #f4f6f8;
+    --warn: #b45309;
+    --warn-soft: #fef3e2;
+    --danger: #b91c1c;
+    --danger-soft: #fdeaea;
+    --code-bg: #f6f8fa;
+  }
+
+  * { box-sizing: border-box; }
+
+  @page {
+    size: A4;
+    margin: 20mm 16mm 18mm 16mm;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    color: var(--ink);
+    font-size: 10.5pt;
+    line-height: 1.72;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ---------- 页脚（Chrome 打印时每页重复） ---------- */
+  .running-footer {
+    position: fixed;
+    bottom: 7mm;
+    left: 16mm;
+    right: 16mm;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.5pt;
+    color: #8a94a0;
+    border-top: 0.5pt solid var(--hairline);
+    padding-top: 1.6mm;
+  }
+  .running-footer .rf-left { letter-spacing: .04em; }
+  .running-footer .rf-right { }
+
+  /* ---------- 封面 ---------- */
+  .cover {
+    height: 257mm; /* 接近 A4 内容高度，占满第一页 */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: linear-gradient(160deg, #0d1b2a 0%, #133a3a 55%, #0f766e 130%);
+    color: #eaf3f1;
+    border-radius: 2mm;
+    padding: 28mm 22mm;
+    page-break-after: always;
+  }
+  .cover .brand {
+    font-size: 11pt;
+    letter-spacing: .35em;
+    color: #7fc7c0;
+    text-transform: uppercase;
+    margin-bottom: 6mm;
+  }
+  .cover h1 {
+    font-size: 34pt;
+    line-height: 1.1;
+    margin: 0 0 5mm 0;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .cover .subtitle {
+    font-size: 14pt;
+    color: #bfe0dc;
+    margin-bottom: 14mm;
+    font-weight: 400;
+  }
+  .cover .pos {
+    font-size: 11pt;
+    color: #cfe7e4;
+    border-left: 1.5mm solid #2fb7ad;
+    padding-left: 5mm;
+    max-width: 150mm;
+    line-height: 1.8;
+  }
+  .cover .meta {
+    margin-top: 18mm;
+    font-size: 9.5pt;
+    color: #9fc7c2;
+    line-height: 2;
+  }
+  .cover .meta b { color: #eaf3f1; font-weight: 600; }
+
+  /* ---------- 目录 ---------- */
+  .toc { page-break-after: always; }
+  .toc h2 { font-size: 16pt; color: var(--accent-strong); border-bottom: 1pt solid var(--hairline); padding-bottom: 3mm; }
+  .toc ol { list-style: none; padding: 0; margin: 0; }
+  .toc li { border-bottom: 0.5pt dotted var(--hairline); padding: 1.5mm 0; }
+  .toc li a { color: var(--ink); text-decoration: none; }
+  .toc .t1 { font-weight: 600; }
+  .toc .t2 { padding-left: 6mm; color: var(--muted); font-size: 9.5pt; }
+  .toc .num { color: var(--accent); font-weight: 600; margin-right: 2mm; }
+
+  /* ---------- 章节 ---------- */
+  section.sec { page-break-before: always; }
+  h1.sec-title {
+    font-size: 17pt;
+    color: var(--accent-strong);
+    margin: 0 0 5mm 0;
+    padding-bottom: 2.5mm;
+    border-bottom: 1.5pt solid var(--accent);
+    font-weight: 700;
+  }
+  h1.sec-title .no { color: var(--accent); }
+  h2 {
+    font-size: 12.5pt;
+    color: var(--ink);
+    margin: 6mm 0 2.5mm 0;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 11pt;
+    color: var(--accent-strong);
+    margin: 4.5mm 0 1.8mm 0;
+    font-weight: 600;
+  }
+  h4 { font-size: 10.5pt; margin: 3.5mm 0 1.5mm 0; font-weight: 600; color: var(--ink); }
+  p { margin: 0 0 2.5mm 0; }
+  strong { color: var(--ink); }
+  a { color: var(--accent-strong); }
+
+  /* 表格 */
+  table { width: 100%; border-collapse: collapse; margin: 2.5mm 0 4mm 0; font-size: 9pt; }
+  th, td { border: 0.5pt solid var(--hairline); padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+  tr:nth-child(even) td { background: var(--bg-soft); }
+  td code, th code { font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 8.3pt; color: #0b5d57; }
+
+  /* 代码块 / 线框图 */
+  pre {
+    background: var(--code-bg);
+    border: 0.5pt solid var(--hairline);
+    border-left: 1.5pt solid var(--accent);
+    border-radius: 1mm;
+    padding: 3mm;
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 8pt;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 2.5mm 0 4mm 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  pre.wire { font-size: 7.6pt; line-height: 1.35; color: #33415c; background: #fbfcfd; }
+
+  code {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 8.6pt;
+    background: var(--code-bg);
+    padding: 0.2mm 1mm;
+    border-radius: 0.8mm;
+    color: #0b5d57;
+  }
+
+  /* 提示框 */
+  .callout {
+    border-radius: 1.2mm;
+    padding: 2.6mm 3.5mm;
+    margin: 3mm 0 4mm 0;
+    font-size: 9.5pt;
+    border: 0.5pt solid var(--hairline);
+    border-left: 2.2pt solid var(--accent);
+    background: var(--accent-soft);
+  }
+  .callout .c-label { display: block; font-weight: 700; font-size: 8.5pt; letter-spacing: .12em; margin-bottom: 1mm; }
+  .callout.decision { border-left-color: var(--accent); background: var(--accent-soft); }
+  .callout.decision .c-label { color: var(--accent-strong); }
+  .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+  .callout.warn .c-label { color: var(--warn); }
+  .callout.danger { border-left-color: var(--danger); background: var(--danger-soft); }
+  .callout.danger .c-label { color: var(--danger); }
+
+  /* 状态 pill */
+  .pill { display: inline-block; padding: 0.2mm 2mm; border-radius: 2mm; font-size: 8pt; font-weight: 600; }
+  .pill.green { background: #e5f4e7; color: #1a7f37; }
+  .pill.blue { background: #e5effb; color: #1f5fbf; }
+  .pill.orange { background: var(--warn-soft); color: var(--warn); }
+  .pill.gray { background: #eceff2; color: #57606a; }
+  .pill.red { background: var(--danger-soft); color: var(--danger); }
+
+  ul, ol { margin: 0 0 2.5mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+
+  .refs { font-size: 8.5pt; color: var(--muted); }
+  .refs li { margin-bottom: 1mm; }
+  .refs a { color: var(--accent-strong); }
+  sup.ref { color: var(--accent); font-size: 7pt; }
+
+  .twocol { column-count: 2; column-gap: 8mm; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.5pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ======================= 封面 ======================= -->
+<div class="cover">
+  <div class="brand">Product Design Document · v0.3</div>
+  <h1>SpotPenetra</h1>
+  <div class="subtitle">算力现货货源甄别系统 · 产品设计方案</div>
+  <div class="pos">
+    面向 B300 现货交易者的「货源血缘追踪 + 空单甄别」情报工具：把散落在图片、聊天记录、口头报价里的货源信息解析成结构化数据，挂到可回溯的时间轴上，用配置单图片 / 合同模版 / 配置内容 / 交易 / 货主等多维相似度穿透，识别「同批货多层转卖、上游已卖下游仍在报」的空单。
+  </div>
+  <div class="meta">
+    <b>版本</b>：v0.3（草案）&nbsp;&nbsp;|&nbsp;&nbsp;<b>日期</b>：2026-12-16<br>
+    <b>形态</b>：Web 优先，本机开发 → 云端部署 → 评估 App<br>
+    <b>密级</b>：机密 · 内部资料
+  </div>
+</div>
+
+<!-- ======================= 目录 ======================= -->
+<div class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li class="t1"><a href="#s1"><span class="num">01</span>文档概述</a></li>
+    <li class="t1"><a href="#s2"><span class="num">02</span>执行摘要</a></li>
+    <li class="t1"><a href="#s3"><span class="num">03</span>背景与问题定义</a></li>
+    <li class="t1"><a href="#s4"><span class="num">04</span>产品目标与非目标</a></li>
+    <li class="t1"><a href="#s5"><span class="num">05</span>术语表</a></li>
+    <li class="t1"><a href="#s6"><span class="num">06</span>用户画像与使用场景</a></li>
+    <li class="t1"><a href="#s7"><span class="num">07</span>功能地图总览</a></li>
+    <li class="t1"><a href="#s8"><span class="num">08</span>功能需求详述</a></li>
+    <li class="t2"><a href="#s8-1">8.1 时间轴（主页）</a></li>
+    <li class="t2"><a href="#s8-2">8.2 货源填报与一键解析</a></li>
+    <li class="t2"><a href="#s8-3">8.3 货源详情与编辑日志</a></li>
+    <li class="t2"><a href="#s8-4">8.4 Penetra 相似度穿透</a></li>
+    <li class="t2"><a href="#s8-5">8.5 Finder 全局反查</a></li>
+    <li class="t2"><a href="#s8-6">8.6 血缘视图</a></li>
+    <li class="t1"><a href="#s9"><span class="num">09</span>数据模型</a></li>
+    <li class="t1"><a href="#s10"><span class="num">10</span>相似度匹配引擎</a></li>
+    <li class="t1"><a href="#s11"><span class="num">11</span>AI 解析设计（Gemini）</a></li>
+    <li class="t1"><a href="#s12"><span class="num">12</span>UI/UX 设计</a></li>
+    <li class="t1"><a href="#s13"><span class="num">13</span>技术架构</a></li>
+    <li class="t1"><a href="#s14"><span class="num">14</span>非功能需求</a></li>
+    <li class="t1"><a href="#s15"><span class="num">15</span>迭代路线图</a></li>
+    <li class="t1"><a href="#s16"><span class="num">16</span>度量与成功标准</a></li>
+    <li class="t1"><a href="#s17"><span class="num">17</span>风险与合规</a></li>
+    <li class="t1"><a href="#s18"><span class="num">18</span>待确认问题</a></li>
+    <li class="t1"><a href="#s19"><span class="num">19</span>参考资料</a></li>
+  </ol>
+</div>
+
+<!-- ======================= 01 文档概述 ======================= -->
+<section class="sec" id="s1">
+  <h1 class="sec-title"><span class="no">01</span> 文档概述</h1>
+
+  <h2>1.1 文档目的</h2>
+  <p>本文档定义 <strong>SpotPenetra</strong> 的完整产品方案：产品定位、功能需求、数据模型、匹配算法、AI 解析、UI/UX、技术架构、迭代路线与合规边界。目标是让设计与工程团队（以及后续的云端迁移）依据本文档即可直接进入开发，无需再口头对齐。</p>
+
+  <h2>1.2 读者</h2>
+  <ul>
+    <li>产品负责人 / 操盘手：确认功能、字段与甄别逻辑是否符合业务直觉。</li>
+    <li>工程实现者：依据数据模型、API、算法章节落地。</li>
+    <li>后续维护 / 上云团队：依据架构与安全章节迁移。</li>
+  </ul>
+
+  <h2>1.3 修订记录</h2>
+  <table>
+    <tr><th style="width:14%">版本</th><th style="width:16%">日期</th><th style="width:20%">作者</th><th>变更说明</th></tr>
+    <tr><td>v0.1</td><td>2026-12-16</td><td>Claude</td><td>初稿：定位、字段、三大功能、匹配四维、技术选型</td></tr>
+    <tr><td>v0.2</td><td>2026-12-16</td><td>Claude</td><td>重写为正式 PRD：补充骗局范式与甄别规则、数据模型 DDL、匹配算法与阈值、Gemini Prompt、UI 线框、API、合规与路线</td></tr>
+    <tr><td>v0.3</td><td>2026-12-16</td><td>Claude</td><td>新增「合同模版」实体（主合同/居间服务合同，可多个、可空）；匹配权重：配置单图片 0.40 显著领先、合同模版 0.20 次之；全维度证据稀疏中性化处理</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 02 执行摘要 ======================= -->
+<section class="sec" id="s2">
+  <h1 class="sec-title"><span class="no">02</span> 执行摘要</h1>
+
+  <p>B300（Blackwell Ultra）作为英伟达旗舰算力，对华出口受美国 EAR 管制（ECCN 3A090.a / 4A090.a，推定拒绝），官方渠道不可得，现货全部来自绕道进口。由此形成的灰色现货市场高度信息不透明：<strong>同一批货被多层中间人反复转卖，上游已经成交，下游仍拿着同一张配置单对外报单（即「空单」）；而中间人普遍动手能力差，配置单不做重新编辑，以图片形式一图多传</strong>——这恰恰为「按图索骥、还原货源血缘」提供了可抓取的技术指纹。</p>
+
+  <p>SpotPenetra 是一个<strong>单机私有、Web 优先</strong>的情报工具，用三件事解决上述问题：</p>
+  <ul>
+    <li><strong>时间轴（Tree Timeline）</strong>：把每一条货源信息挂到按天展开的时间轴上；确认的关联让同源货源连成「血缘树」，可拖拽、可回溯到任意历史时间点。</li>
+    <li><strong>Penetra（穿透）</strong>：新货源入库后，自动对历史货源做多维相似度匹配（<strong>配置单图片样式</strong> / <strong>合同模版</strong> / 配置单内容 / 交易 / 货主），产出候选与证据，交用户确认或丢弃。</li>
+    <li><strong>Finder（反查）</strong>：上传一张图或输入一个公司名 / 一组参数，全局锁定历史货源并可视化命中结果。</li>
+  </ul>
+
+  <p>核心价值一句话：<strong>把「这批货到底是谁的、转了几手、是不是已经卖过」从经验判断变成可视化证据链。</strong></p>
+
+  <div class="callout decision"><span class="c-label">关键决策 · KEY DECISIONS</span>
+    <ul style="margin:0">
+      <li>录入采用 <strong>Gemini 2.5 Flash 多模态一键解析</strong>（唯一能可靠读配置单图片的路径），解析结果强制人工核对后入库。</li>
+      <li>匹配引擎以 <strong>配置单图片样式指纹（pHash 等）为第一道（权重 0.40、显著领先）、合同模版为第二道（0.20）</strong>——直击「一图多传」这一最强信号；任一维度缺失都中性化处理，不因信息不全而降分。</li>
+      <li>系统<strong>永不做自动定性</strong>，关联关系只有经用户确认才落库、才进血缘。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================= 03 背景与问题定义 ======================= -->
+<section class="sec" id="s3">
+  <h1 class="sec-title"><span class="no">03</span> 背景与问题定义</h1>
+
+  <h2>3.1 产品与技术背景：B300</h2>
+  <p>B300（Blackwell Ultra）关键规格，构成配置单解析与字段设计的依据<sup class="ref">[1][2]</sup>：</p>
+  <table>
+    <tr><th style="width:26%">维度</th><th>规格</th></tr>
+    <tr><td>单卡显存</td><td>288 GB HBM3e（12 层堆叠）</td></tr>
+    <tr><td>显存带宽</td><td>约 8 TB/s</td></tr>
+    <tr><td>算力</td><td>15 PFLOPS 密集 FP4（较 B200 提升 1.5×）</td></tr>
+    <tr><td>整机形态</td><td>DGX B300（8 GPU / 10U / 风冷 / ~14.5 kW）；HGX B300（OEM：戴尔、超微、HPE 等）；GB300 NVL72 机柜（72 GPU / 液冷）</td></tr>
+    <tr><td>CPU</td><td>Intel Xeon 6776P（DGX B300）；HGX 平台可选双路 Xeon 6500P/6700P 或 AMD EPYC 9005/9004<sup class="ref">[11]</sup></td></tr>
+    <tr><td>网络</td><td>ConnectX-8 SuperNIC，800 Gb/s / GPU；8× OSFP</td></tr>
+    <tr><td>NVLink</td><td>第五代，1.8 TB/s / GPU</td></tr>
+    <tr><td>整机显存</td><td>约 2.1–2.3 TB（8 × 288 GB）</td></tr>
+  </table>
+
+  <p>常见流通形态（决定 <code>config_type</code> 字段）：<strong>整机 SXM</strong>、<strong>整机 HGX</strong>、<strong>DGX 整机</strong>、<strong>GB300 NVL72 机柜</strong>、<strong>底板 / 模组</strong>、<strong>芯片裸 die</strong>、<strong>配件（电源 / 网卡）</strong>。不同形态的报价单位与行情差异巨大，绝不可混比。</p>
+
+  <h2>3.2 政策与合规背景</h2>
+  <ul>
+    <li>B300 归入 ECCN <strong>3A090.a</strong>，含 B300 的服务器归 <strong>4A090.a</strong>，对华<strong>推定拒绝</strong>（presumption of denial），无许可例外<sup class="ref">[3]</sup>。</li>
+    <li>绕道路线集中于<strong>香港、印尼、日本、新加坡 / 马来西亚 / 泰国</strong>。执法已在美、台、东南亚展开：台湾检方起诉 9 人（涉及 B300 服务器非法出口，74 台经印尼/日本/香港入境大陆，另有 56 台被截）<sup class="ref">[4]</sup>。</li>
+    <li>据测算，截至 2025 年底约 21.1 万–110 万颗芯片被走私入华<sup class="ref">[3]</sup>。</li>
+  </ul>
+
+  <h2>3.3 现货市场现状</h2>
+  <table>
+    <tr><th style="width:34%">行情（2026-12）</th><th>数据</th><th style="width:18%">来源</th></tr>
+    <tr><td>香港 B300 SXM 整机现货</td><td>约 2368 万元/台</td><td><sup class="ref">[6]</sup></td></tr>
+    <tr><td>深圳 B300 4T 现货（128 台）</td><td>约 2200 万元/台</td><td><sup class="ref">[6]</sup></td></tr>
+    <tr><td>黑市报价（USDT 结算，最低 32 台）</td><td>约 270 万美元/台（较 5 月 210 万涨约 30%）</td><td><sup class="ref">[5]</sup></td></tr>
+    <tr><td>海外官方 / 集成商渠道</td><td>约 55 万–57 万美元/台</td><td><sup class="ref">[11]</sup></td></tr>
+    <tr><td>中国市场价（官方不可得）</td><td>约 2012 万–2281 万元/台</td><td><sup class="ref">[12]</sup></td></tr>
+  </table>
+
+  <p>市场关键特征：<strong>「存量货回流」</strong>——大量 B300 原本散落在新马泰、香港，洗货环节失去意义后集中浮出，同一批货被反复转卖；业内人士描述「新马泰最低已跌到 180–190 万，香港报价 280 万左右，两地价差明显」<sup class="ref">[7]</sup>。这与本工具要解决的空单乱象高度吻合。</p>
+
+  <h2>3.4 骗局范式与中间人特征（甄别规则的依据）</h2>
+  <p>综合公开报道，灰色现货交易的主要套路<sup class="ref">[8][9][10][13]</sup>：</p>
+  <table>
+    <tr><th style="width:22%">范式</th><th>表现</th><th style="width:34%">可被系统抓取的信号</th></tr>
+    <tr><td>骗取定金</td><td>虚构货源，签合同收定金后消失</td><td>信息残缺 + 拒核验 + 图片模糊</td></tr>
+    <tr><td>现货改期货</td><td>临成交改口为期货、催交定金</td><td>同一货源历史记录「现货→期货」转变</td></tr>
+    <tr><td>空单 / 货不对板</td><td>上游已卖，下游仍报同一批货</td><td>同一配置单图片在时间轴重复出现、且上游状态已为「已交易」</td></tr>
+    <tr><td>假验资 / 假流水</td><td>伪造资金证明、流水截图</td><td>验资图同样是一图多传，可纳入图片指纹比对</td></tr>
+    <tr><td>多层居间转卖</td><td>中间人层层加价、信息不透明、逐层向上询问</td><td>同配置 + 货主频繁变更 + 价格逐层抬高</td></tr>
+    <tr><td>转卖毁约</td><td>涨价后毁约转售（违约金 30% 远低于涨幅）</td><td>同货源「已交易」后再现 + 价格跳涨</td></tr>
+    <tr><td>伪造身份</td><td>假名片冒充正规公司客户经理</td><td>货主主体与抬头 / 电话无法交叉印证</td></tr>
+  </table>
+
+  <div class="callout warn"><span class="c-label">问题定义 · PROBLEM STATEMENT</span>
+    现货交易的<strong>核心风险不是「买贵」，而是「买到空单」</strong>：钱出去了，货是同一批早已成交的货、或根本不存在的货。要甄别空单，本质是要回答三个问题——<strong>这批货最早是谁在报？中途转了几手？现在到底还在不在卖？</strong> 这三个问题的答案，都藏在时间轴 + 图片指纹 + 关联关系里。
+  </div>
+</section>
+
+<!-- ======================= 04 产品目标与非目标 ======================= -->
+<section class="sec" id="s4">
+  <h1 class="sec-title"><span class="no">04</span> 产品目标与非目标</h1>
+
+  <h2>4.1 目标</h2>
+  <ul>
+    <li><strong>G1 录入</strong>：图片 / 聊天记录 / 文字 → 一键解析为结构化货源信息，人工核对后入库。</li>
+    <li><strong>G2 回溯</strong>：时间轴（树状）可拖拽、可回溯到任意时间点，历史货源可查看、可修改、修改留痕。</li>
+    <li><strong>G3 穿透</strong>：新货源入库后自动对全历史做多维相似度匹配（图片 / 合同 / 内容 / 交易 / 货主 / 时空），命中候选交用户确认 / 丢弃，确认后形成血缘关联。</li>
+    <li><strong>G4 反查</strong>：一张图 / 一个公司名 / 一组参数 → 全局锁定历史货源，可视化呈现。</li>
+    <li><strong>G5 私密</strong>：全本地运行，敏感交易数据不出本机。</li>
+  </ul>
+
+  <h2>4.2 非目标（本版本明确不做）</h2>
+  <ul>
+    <li><strong>不做交易撮合 / 支付 / 合同签署</strong>：本工具是情报与风控工具，不参与任何资金流与履约。</li>
+    <li><strong>不做合规规避</strong>：不提供绕道进口、洗货路径等任何规避出口管制的建议或功能。</li>
+    <li><strong>不做自动定性结论</strong>：只给候选与证据，判定权始终在人。</li>
+    <li><strong>不做公开市场抓取（P0/P1）</strong>：数据来源为使用者录入；公开报价抓取列为 P2 可选。</li>
+  </ul>
+</section>
+
+<!-- ======================= 05 术语表 ======================= -->
+<section class="sec" id="s5">
+  <h1 class="sec-title"><span class="no">05</span> 术语表</h1>
+  <table>
+    <tr><th style="width:22%">术语</th><th>定义</th></tr>
+    <tr><td>货源（SourceRecord）</td><td>一条现货报单的结构化记录，时间轴上的一个节点。</td></tr>
+    <tr><td>配置单（ConfigSheet）</td><td>描述硬件配置的图片 / 文字 / PDF，及解析结果与图片指纹。</td></tr>
+    <tr><td>合同模版（ContractTemplate）</td><td>货源附带的主合同 / 居间服务合同（可多个、<strong>可空</strong>），含附件、指纹与抬头文本。</td></tr>
+    <tr><td>原始素材（RawMaterial）</td><td>用户上传的图片、粘贴的聊天记录、输入的文字，作为货源证据留存。</td></tr>
+    <tr><td>空单</td><td>货不存在的报单，或上游已成交、下游仍在转卖的「僵尸货源」。</td></tr>
+    <tr><td>血缘（Lineage）</td><td>同一货源的多次报单，经关联关系连成的流转链条。</td></tr>
+    <tr><td>血缘簇（Cluster）</td><td>被关联关系连通的货源集合，时间轴上表现为一棵树的分支。</td></tr>
+    <tr><td>Penetra</td><td>新货源入库后对历史货源的相似度穿透扫描。</td></tr>
+    <tr><td>Finder</td><td>以图 / 公司名 / 参数为输入的全局反查。</td></tr>
+    <tr><td>关联关系（Link）</td><td>两个货源之间的匹配关系，含类型、各维度分数、证据，经确认后落库。</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 06 用户画像与使用场景 ======================= -->
+<section class="sec" id="s6">
+  <h1 class="sec-title"><span class="no">06</span> 用户画像与使用场景</h1>
+
+  <h2>6.1 画像</h2>
+  <table>
+    <tr><th style="width:20%">角色</th><th style="width:34%">特征</th><th>对本工具的诉求</th></tr>
+    <tr><td>操盘手 / 采购负责人</td><td>每天接收大量报价，快速判断真假与价格</td><td>快速录入、一键穿透、快速锁定「这批货见过没有」</td></tr>
+    <tr><td>风控 / 尽调</td><td>复盘货源流转、给决策背书</td><td>时间轴回溯、血缘还原、导出报告</td></tr>
+    <tr><td>团队负责人</td><td>看全局、防踩坑</td><td>空单预警、风险标记、整体态势</td></tr>
+  </table>
+
+  <h2>6.2 核心使用场景</h2>
+  <table>
+    <tr><th style="width:22%">场景</th><th>流程</th></tr>
+    <tr><td>S1 日常接货报</td><td>收到配置单图 / 聊天 → 填报框粘贴 → 一键解析 → 人工核对 → 入库挂时间轴。</td></tr>
+    <tr><td>S2 新货源穿透</td><td>入库后自动触发 Penetra → 看候选与证据 → 确认关联或丢弃。</td></tr>
+    <tr><td>S3 反向锁定</td><td>拿到一张模糊配置单图 / 只知公司名 → Finder → 定位来源与血缘。</td></tr>
+    <tr><td>S4 复盘还原</td><td>拖时间轴回到某天 → 看当天货源 → 沿血缘线看转手与最终成交 → 判断是否空单。</td></tr>
+    <tr><td>S5 风险盯防</td><td>某货源状态为「已交易」后，系统在后续新货源中命中同源 → 触发空单预警。</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 07 功能地图总览 ======================= -->
+<section class="sec" id="s7">
+  <h1 class="sec-title"><span class="no">07</span> 功能地图总览</h1>
+
+  <pre class="wire">SpotPenetra
+│
+├─ 1. 时间轴主页 ────── 树状时间轴 · 缩放/拖拽/回溯 · 节点气泡 · 筛选器 · 血缘簇列表
+│
+├─ 2. 货源填报 ──────── 大输入框（图/聊天/文字） · 一键解析(Gemini) · 人工核对 · 入库
+│
+├─ 3. 货源详情 ──────── 字段 · 原始素材 · 关联关系 · 编辑 · 修改日志(diff)
+│
+├─ 4. Penetra 穿透 ──── 自动/手动触发 · 多维匹配(图片/合同/内容/交易/货主) · 候选+证据 · 确认/丢弃
+│
+├─ 5. Finder 反查 ───── 图/公司名/参数 输入 · 全库匹配 · 可视化结果
+│
+└─ 6. 血缘视图 ──────── 货源血缘树 · 转手层级 · 空单标记 · 导出报告
+</pre>
+
+  <p>六个功能由两条主线串起：<strong>录入线</strong>（填报 → 解析 → 入库 → 时间轴），<strong>甄别线</strong>（Penetra / Finder → 匹配 → 确认关联 → 血缘 → 预警）。</p>
+</section>
+
+<!-- ======================= 08 功能需求详述 ======================= -->
+<section class="sec" id="s8">
+  <h1 class="sec-title"><span class="no">08</span> 功能需求详述</h1>
+
+  <h2 id="s8-1">8.1 时间轴（主页）</h2>
+  <p><strong>定位</strong>：产品的默认落地页与信息骨架，一切货源都以时间维度呈现。</p>
+
+  <h3>8.1.1 用户故事</h3>
+  <ul>
+    <li>作为操盘手，我想按时间顺序浏览所有货源，以便快速掌握某段时间的报单情况。</li>
+    <li>作为风控，我想把时间轴拖回任意历史日期，以便还原某批货的流转。</li>
+    <li>作为用户，我想一眼看出哪些货源之间存在血缘关联，以便识别空单。</li>
+  </ul>
+
+  <h3>8.1.2 交互规格</h3>
+  <ul>
+    <li><strong>时间刻度</strong>：默认按天，支持三级缩放（年 / 月 / 日）。</li>
+    <li><strong>平移与缩放</strong>：拖拽平移；滚轮 / 双指缩放；底部缩略时间滑条（mini-map）快速跳转。</li>
+    <li><strong>节点气泡</strong>：显示 状态色 + 交易类型 + 数量 + 价格，如 <code>HK · 2368万/台 · 128台</code>。</li>
+    <li><strong>树状血缘</strong>：无关联时节点独立；有 <code>confirmed</code> 关联时，节点连成同色分支；分支可折叠 / 展开。</li>
+    <li><strong>回溯</strong>：拖拽 + 滑条，可定位到任意日期；提供「回到今天」。</li>
+    <li><strong>点击节点</strong>：打开右侧详情抽屉。</li>
+    <li><strong>左侧筛选器</strong>：按交易类型、状态、配置类型、货主过滤。</li>
+  </ul>
+
+  <h3>8.1.3 验收标准</h3>
+  <ul>
+    <li>任意日期均可回溯，且该日全部货源可见。</li>
+    <li>缩放三档切换不丢失选中节点上下文。</li>
+    <li>确认关联后，两个节点在时间轴上立即连成同色分支。</li>
+  </ul>
+
+  <h2 id="s8-2">8.2 货源填报与一键解析</h2>
+  <p><strong>定位</strong>：信息入口。核心是一个大输入框，降低录入成本。</p>
+
+  <h3>8.2.1 输入能力</h3>
+  <ul>
+    <li>上传图片（可多张，支持拖拽、粘贴剪贴板）。</li>
+    <li>粘贴聊天记录（多段，保留换行与表情上下文）。</li>
+    <li>直接打字说明情况。</li>
+    <li>上传合同模版附件（主合同 / 居间服务合同，可多个、<strong>可空</strong>，允许后期补充）。</li>
+  </ul>
+
+  <h3>8.2.2 解析流程</h3>
+  <ol>
+    <li>用户点「一键解析」→ 后端调 Gemini 2.5 Flash（多模态）。</li>
+    <li>返回结构化 JSON（见第 11 章）→ 回填表单。</li>
+    <li>低置信度 / 缺项字段高亮提示，人工核对修正。</li>
+    <li>「入库」→ 生成 <code>record_no</code>、写入 <code>event_time</code>，挂到时间轴。</li>
+  </ol>
+
+  <h3>8.2.3 验收标准</h3>
+  <ul>
+    <li>配置单图片可解析出 价格、数量、币种、交易类型、配置参数，缺项留空并提示。</li>
+    <li>价格统一规整为「万元/台」，币种仅 CNY / USD。</li>
+    <li>解析失败时保留原始素材，不丢数据。</li>
+  </ul>
+
+  <h2 id="s8-3">8.3 货源详情与编辑日志</h2>
+  <ul>
+    <li><strong>详情抽屉</strong>：完整字段 + 原始素材（图 / 聊天原文）+ 合同模版 + 关联关系 + 修改历史。</li>
+    <li><strong>编辑</strong>：任意字段可改；每次变更写一条 <code>EditLog</code>（字段、旧值、新值、时间、备注）。</li>
+    <li><strong>日志视图</strong>：按时间倒序的变更时间线，diff 展示（旧值 → 新值）。</li>
+    <li><strong>状态变更</strong>同样入日志（如 放货中 → 已交易）。</li>
+  </ul>
+
+  <h2 id="s8-4">8.4 Penetra 相似度穿透</h2>
+  <p><strong>定位</strong>：甄别引擎。新货源入库后，对该货源<strong>之前</strong>的所有历史货源做相似度匹配。</p>
+
+  <h3>8.4.1 触发</h3>
+  <ul>
+    <li>自动：入库成功后自动触发；</li>
+    <li>手动：任意货源详情页可对指定范围重跑。</li>
+  </ul>
+
+  <h3>8.4.2 匹配维度</h3>
+  <ol>
+    <li>配置单<strong>图片样式</strong>匹配（像素指纹 / 颜色 / OCR）——<strong>权重最高</strong></li>
+    <li><strong>合同模版</strong>匹配（主合同 / 居间服务合同，附件指纹 + 抬头文本）——<strong>权重次高</strong></li>
+    <li>配置单<strong>内容</strong>匹配（参数加权比对）</li>
+    <li><strong>交易</strong>匹配（价格 / 数量 / 流程）</li>
+    <li><strong>货主方</strong>匹配（公司 / 联系人 / 电话）</li>
+    <li>时空匹配（地点 / 时间）</li>
+  </ol>
+
+  <h3>8.4.3 输出与处置</h3>
+  <ul>
+    <li>Top-K 候选按综合分排序；每条展开显示命中维度、证据（并排图、字段 diff）。</li>
+    <li><strong>确认</strong> → 选关系类型（<code>same_source / same_batch / same_owner / same_config / suspected</code>）→ 落库。</li>
+    <li><strong>丢弃</strong> → 不记录（仅记「已扫描」标记，避免重复打扰）。</li>
+  </ul>
+
+  <h2 id="s8-5">8.5 Finder 全局反查</h2>
+  <p><strong>定位</strong>：主动反查入口。</p>
+  <ul>
+    <li><strong>输入</strong>：① 一张图（配置单 / 报价单截图）；② 主题 / 公司名 / 关键词；③ 一组参数（如 <code>B300 288GB 8卡 香港</code>）。</li>
+    <li><strong>图片输入</strong>：先经 Gemini 解析为结构化，再全库匹配。</li>
+    <li><strong>输出（可视化）</strong>：相似度排序列表（柱状 + 综合分）、各维度雷达图、时间轴高亮命中节点、命中血缘图。</li>
+  </ul>
+
+  <h2 id="s8-6">8.6 血缘视图</h2>
+  <p><strong>定位</strong>：回答「这批货最早谁报、转了几手、最终谁成交、中间哪些是空单」。</p>
+  <ul>
+    <li>选中货源 → 展开其 Cluster 的血缘树；节点=货源，边=关联类型（颜色区分）。</li>
+    <li>沿时间顺序从最早到最新排布，空单 / 风险节点标红。</li>
+    <li>支持导出为还原报告（P1）。</li>
+  </ul>
+
+  <h3>8.6.1 空单甄别规则（系统自动标记，人工确认）</h3>
+  <table>
+    <tr><th style="width:8%">编号</th><th style="width:30%">规则</th><th>触发条件</th></tr>
+    <tr><td>R1</td><td>同图复现</td><td>同一配置单图片指纹在时间轴重复出现于不同货主 / 不同价格</td></tr>
+    <tr><td>R2</td><td>已交易后再现</td><td>状态为「已交易」的货源，其配置 / 图再次出现</td></tr>
+    <tr><td>R3</td><td>价格异常</td><td>同一货短期价格剧烈波动，或远低于市场基准</td></tr>
+    <tr><td>R4</td><td>现货改期货</td><td>同一货源历史记录出现「现货 → 期货」转变</td></tr>
+    <tr><td>R5</td><td>货主漂移</td><td>同配置但货主主体频繁变更</td></tr>
+    <tr><td>R6</td><td>信息残缺</td><td>字段大量缺省 + 图片模糊 + 拒绝核验</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 09 数据模型 ======================= -->
+<section class="sec" id="s9">
+  <h1 class="sec-title"><span class="no">09</span> 数据模型</h1>
+
+  <h2>9.1 实体关系</h2>
+  <pre class="wire">SourceRecord ──1:N── ConfigSheet ──1:N── ConfigSheetFile
+     │                                          (图片/PDF + 指纹)
+     │ 1:N
+     ├── ContractTemplate(主合同/居间服务合同) ──1:N── ContractFile
+     │                                          (附件 + 指纹 + 抬头文本)
+     │
+     └── RawMaterial (图片/聊天/文字)
+     │
+     └── EditLog (1:N)
+     │
+     ├── Link (N:M, source_a ⟷ source_b, 含 dimension_scores + evidence)
+     │
+     └── Cluster (1:N，血缘簇)
+</pre>
+
+  <h2>9.2 货源字段规格（SourceRecord）</h2>
+  <table>
+    <tr><th style="width:20%">字段</th><th style="width:14%">类型</th><th>说明 / 约束</th></tr>
+    <tr><td><code>id</code></td><td>UUID</td><td>主键</td></tr>
+    <tr><td><code>record_no</code></td><td>string</td><td>货源编号 <code>SP-20261216-001</code>，唯一</td></tr>
+    <tr><td><code>event_time</code></td><td>datetime</td><td><strong>货报发生时间</strong>（时间轴锚点）</td></tr>
+    <tr><td><code>created_at</code> / <code>updated_at</code></td><td>datetime</td><td>录入 / 最后修改</td></tr>
+    <tr><td><code>trade_type</code></td><td>enum</td><td><code>国内现货</code> / <code>香港现货</code> / <code>境外其他地区现货</code></td></tr>
+    <tr><td><code>price</code></td><td>decimal(18,2)</td><td>单价，单位<strong>万元/台</strong>；可空</td></tr>
+    <tr><td><code>currency</code></td><td>enum</td><td><code>CNY</code> / <code>USD</code></td></tr>
+    <tr><td><code>quantity</code></td><td>int</td><td>数量（台）</td></tr>
+    <tr><td><code>location</code></td><td>string</td><td>货源所在地</td></tr>
+    <tr><td><code>config_type</code></td><td>enum</td><td><code>整机SXM</code>/<code>整机HGX</code>/<code>DGX</code>/<code>GB300 NVL72</code>/<code>底板模组</code>/<code>芯片裸die</code>/<code>配件</code></td></tr>
+    <tr><td><code>config_params</code></td><td>json</td><td>结构化配置参数（见 9.3）</td></tr>
+    <tr><td><code>contracts</code></td><td>1:N</td><td>合同模版（主合同 / 居间服务合同，可多个、<strong>可空</strong>，见 9.5 DDL）</td></tr>
+    <tr><td><code>seller_entity</code></td><td>string?</td><td>货方主体（<strong>可空</strong>，允许后期补）</td></tr>
+    <tr><td><code>trade_flow</code></td><td>text</td><td>交易流程（定金/尾款/账期/物流/验收）</td></tr>
+    <tr><td><code>status</code></td><td>enum</td><td><code>已交易</code>/<code>暂停交易</code>/<code>放货中</code>/<code>未知</code></td></tr>
+    <tr><td><code>cluster_id</code></td><td>ref?</td><td>所属血缘簇</td></tr>
+    <tr><td><code>scan_state</code></td><td>enum</td><td>Penetra 扫描状态：<code>pending / done</code></td></tr>
+  </table>
+
+  <h2>9.3 配置参数 JSON Schema（config_params）</h2>
+  <pre>{
+  "gpu_model": "B300",
+  "gpu_memory": "288GB HBM3e",
+  "gpu_count": 8,
+  "form_factor": "SXM",
+  "cpu": "Intel Xeon 6776P",
+  "cpu_count": 2,
+  "system_memory": "2TB",
+  "nvlink": "5th gen / 14.4TB/s",
+  "network": "ConnectX-8 800Gb/s",
+  "storage": "8x3.84TB NVMe",
+  "power": "14.5kW",
+  "cooling": "风冷",
+  "rack": "10U",
+  "total_memory": "2.1TB",
+  "extras": {}
+}</pre>
+  <p class="small">解析原则：图中没有的字段一律留空，绝不臆造；<code>extras</code> 承载未枚举的自由字段。</p>
+
+  <h2>9.4 枚举与状态机</h2>
+  <h4>货源状态机</h4>
+  <pre class="wire">未知 ──▶ 放货中 ──▶ 已交易
+  │         │
+  └─────▶ 暂停交易 ──▶ 放货中 / 已交易
+  （所有状态变更写入 EditLog）
+</pre>
+  <h4>关联关系类型与状态</h4>
+  <table>
+    <tr><th>Link.type</th><th>含义</th></tr>
+    <tr><td><code>same_source</code></td><td>同一货源（同一批实物）</td></tr>
+    <tr><td><code>same_batch</code></td><td>同一批货（不同拆单）</td></tr>
+    <tr><td><code>same_owner</code></td><td>同一货主</td></tr>
+    <tr><td><code>same_config</code></td><td>同配置（可能模板复用，弱关联）</td></tr>
+    <tr><td><code>suspected</code></td><td>疑似（人工判断，不自动定性）</td></tr>
+  </table>
+  <p class="small">Link 状态：<code>pending</code>（待确认）→ <code>confirmed</code>（确认）/ <code>rejected</code>（丢弃）。仅 <code>confirmed</code> 进入血缘。</p>
+
+  <h2>9.5 数据库 DDL（SQLite，可平移 Postgres）</h2>
+  <pre>CREATE TABLE source_record (
+  id            TEXT PRIMARY KEY,
+  record_no     TEXT UNIQUE NOT NULL,
+  event_time    TEXT NOT NULL,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  trade_type    TEXT NOT NULL CHECK (trade_type IN ('国内现货','香港现货','境外其他地区现货')),
+  price         REAL,
+  currency      TEXT CHECK (currency IN ('CNY','USD')),
+  quantity      INTEGER,
+  location      TEXT,
+  config_type   TEXT,
+  config_params TEXT,            -- JSON
+  seller_entity TEXT,
+  trade_flow    TEXT,
+  status        TEXT NOT NULL DEFAULT '未知'
+                CHECK (status IN ('已交易','暂停交易','放货中','未知')),
+  cluster_id    TEXT,
+  scan_state    TEXT NOT NULL DEFAULT 'pending'
+);
+
+CREATE TABLE config_sheet (
+  id            TEXT PRIMARY KEY,
+  source_id     TEXT NOT NULL REFERENCES source_record(id),
+  kind          TEXT NOT NULL CHECK (kind IN ('image','text','pdf')),
+  ocr_text      TEXT,
+  parsed_config TEXT
+);
+
+CREATE TABLE config_sheet_file (
+  id             TEXT PRIMARY KEY,
+  config_sheet_id TEXT NOT NULL REFERENCES config_sheet(id),
+  path           TEXT NOT NULL,       -- 相对 media/ 路径
+  phash          TEXT,                -- 64-bit pHash
+  dhash          TEXT,
+  color_hist     TEXT,                -- 颜色直方图 JSON
+  ocr_text       TEXT
+);
+
+CREATE TABLE contract_template (
+  id         TEXT PRIMARY KEY,
+  source_id  TEXT NOT NULL REFERENCES source_record(id),
+  type       TEXT NOT NULL CHECK (type IN ('主合同','居间服务合同')),
+  note       TEXT
+);
+
+CREATE TABLE contract_file (
+  id            TEXT PRIMARY KEY,
+  contract_id   TEXT NOT NULL REFERENCES contract_template(id),
+  path          TEXT NOT NULL,        -- 附件路径
+  file_hash     TEXT,                 -- 文件字节 hash
+  page_phash    TEXT,                 -- 首页渲染 pHash
+  text_content  TEXT,                 -- 抽取文本
+  party_names   TEXT                  -- 抬头/当事人 JSON
+);
+
+CREATE TABLE raw_material (
+  id         TEXT PRIMARY KEY,
+  source_id  TEXT NOT NULL REFERENCES source_record(id),
+  kind       TEXT NOT NULL CHECK (kind IN ('image','chat','text')),
+  content    TEXT,
+  paths      TEXT                      -- JSON 数组，图片路径
+);
+
+CREATE TABLE edit_log (
+  id         TEXT PRIMARY KEY,
+  source_id  TEXT NOT NULL REFERENCES source_record(id),
+  field      TEXT NOT NULL,
+  old_value  TEXT,
+  new_value  TEXT,
+  note       TEXT,
+  edited_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE link (
+  id                TEXT PRIMARY KEY,
+  source_a_id       TEXT NOT NULL REFERENCES source_record(id),
+  source_b_id       TEXT NOT NULL REFERENCES source_record(id),
+  type              TEXT NOT NULL,
+  dimension_scores  TEXT,              -- JSON {image,contract,content,trade,owner,spatio,overall}
+  evidence          TEXT,              -- JSON
+  confidence        REAL,
+  status            TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (status IN ('pending','confirmed','rejected')),
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  confirmed_at      TEXT
+);
+
+CREATE TABLE cluster (
+  id         TEXT PRIMARY KEY,
+  label      TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX idx_src_event ON source_record(event_time);
+CREATE INDEX idx_src_status ON source_record(status);
+CREATE INDEX idx_link_a ON link(source_a_id);
+CREATE INDEX idx_link_b ON link(source_b_id);
+</pre>
+</section>
+
+<!-- ======================= 10 相似度匹配引擎 ======================= -->
+<section class="sec" id="s10">
+  <h1 class="sec-title"><span class="no">10</span> 相似度匹配引擎</h1>
+
+  <p>匹配引擎是产品的技术核心。六维打分 → 加权融合 → 阈值分级 → 证据输出。<strong>以下权重与阈值均为初始值，上线后需用真实数据调参。</strong></p>
+
+  <h2>10.1 维度总览与权重</h2>
+  <table>
+    <tr><th style="width:24%">维度</th><th style="width:12%">权重</th><th>针对的信号</th></tr>
+    <tr><td>配置单图片样式匹配</td><td>0.40</td><td><strong>一图多传</strong>（最强信号，<strong>权重最高、显著领先</strong>）</td></tr>
+    <tr><td>合同模版匹配</td><td>0.20</td><td>合同附件指纹 + 抬头文本（<strong>权重次高</strong>）</td></tr>
+    <tr><td>配置单内容匹配</td><td>0.15</td><td>同配置 / 同批货</td></tr>
+    <tr><td>交易匹配</td><td>0.10</td><td>价格数量一致 → 疑似转卖</td></tr>
+    <tr><td>货主方匹配</td><td>0.10</td><td>同货主 / 抬头交叉印证</td></tr>
+    <tr><td>时空匹配</td><td>0.05</td><td>同地近时</td></tr>
+  </table>
+  <p class="small">权重和 = 1.00。<strong>配置单图片权重 0.40、显著领先</strong>——每个货源必有配置单、以图为主，是最普遍也最可靠的信号；合同模版次之 0.20；初始值，上线后调参。</p>
+  <div class="callout decision"><span class="c-label">证据稀疏度 · 通用中性化 · EVIDENCE-AWARE SCORING</span>
+    <strong>并非所有货源信息都是全的</strong>：配置单人人都有（形式不同，以图为主），但<strong>合同通常要到一定沟通深度才给出</strong>，货主、交易流程、价格也可能暂缺。因此<strong>每个维度只有在「双方都有证据」时才参与计分</strong>；缺失维度的权重按剩余维度等比重新分配——保证「同一批货，一个有合同、一个没合同」照样能匹配上，<strong>绝不因为信息不全而压低相似度</strong>。
+  </div>
+
+  <h2>10.2 配置单内容匹配</h2>
+  <p>对 <code>config_params</code> 做字段级比对，关键字段加权：</p>
+  <table>
+    <tr><th style="width:40%">字段</th><th style="width:20%">权重</th><th>判定</th></tr>
+    <tr><td><code>gpu_model + gpu_memory + form_factor</code></td><td>0.4</td><td>完全一致 → 满权重</td></tr>
+    <tr><td><code>gpu_count</code></td><td>0.15</td><td>一致 / 倍数关系</td></tr>
+    <tr><td><code>cpu + system_memory</code></td><td>0.15</td><td>一致 / 近义</td></tr>
+    <tr><td><code>network + nvlink</code></td><td>0.15</td><td>一致 / 近义</td></tr>
+    <tr><td><code>storage + power + cooling</code></td><td>0.15</td><td>一致 / 近义</td></tr>
+  </table>
+  <p>内容相似度 = Σ(字段命中权重)。同时独立计算价格组合：<code>|p1−p2| / max(p1,p2) ≤ 5%</code> 且 <code>quantity</code> 相等或整数倍，作为交易维度输入。</p>
+
+  <h2>10.3 配置单图片样式匹配（第一道关卡）</h2>
+  <p>针对「中间人不重做配置单、以图流传」，用三层指纹：</p>
+  <ul>
+    <li><strong>像素指纹</strong>：pHash / dHash 的汉明距离（64-bit，0–64）。</li>
+    <li><strong>颜色直方图</strong>：相关系数（抓同模板 / 同抬头配色）。</li>
+    <li><strong>OCR 文本</strong>：Jaccard 重合度（抓同内容重排版）。</li>
+  </ul>
+  <table>
+    <tr><th style="width:30%">指纹</th><th style="width:26%">阈值（初始）</th><th>含义</th></tr>
+    <tr><td>pHash 汉明距离</td><td>≤ 8</td><td>几乎同一张图</td></tr>
+    <tr><td>pHash 汉明距离</td><td>9 – 16</td><td>同图变体（压缩 / 缩放 / 轻微裁剪）</td></tr>
+    <tr><td>pHash 汉明距离</td><td>17 – 24</td><td>疑似同源，需人工</td></tr>
+    <tr><td>颜色直方图相关系数</td><td>≥ 0.95</td><td>同模板 / 同配色</td></tr>
+    <tr><td>OCR 文本 Jaccard</td><td>≥ 0.70</td><td>同内容重排版</td></tr>
+  </table>
+  <div class="callout decision"><span class="c-label">算法演进 · ALGORITHM ROADMAP</span>
+    P0 用 <strong>pHash + 颜色直方图 + OCR</strong>（本地、快、对压缩/截图鲁棒）。P1 引入 <strong>CLIP 语义嵌入</strong>（pgvector 检索），抓「同一配置单不同拍照角度 / 不同载体」这类 pHash 抓不到的情况。
+  </div>
+
+  <h2>10.4 合同模版匹配（第二道关卡）</h2>
+  <p>合同模版分<strong>主合同</strong>与<strong>居间服务合同</strong>，一个货源可有多个、可空（见 9.5 DDL）。匹配方法：</p>
+  <ul>
+    <li><strong>附件指纹</strong>：文件字节 hash；PDF/Word 首页渲染 pHash，抓「同一份合同一传多用」。</li>
+    <li><strong>文本相似度</strong>：合同条款、价款、当事人名称重合度。</li>
+    <li><strong>抬头 / 当事人</strong>：合同中的真实法人名称，交叉印证货方主体（反向增强货主维度）。</li>
+    <li><strong>类型匹配</strong>：主合同 vs 居间合同，同类型更重，跨类型仍可比。</li>
+  </ul>
+  <div class="callout decision"><span class="c-label">缺失中性化 · MISSING = NEUTRAL</span>
+    合同是「深度沟通后才会出现」的证据，<strong>同一批货里有的货源有合同、有的没有属常态</strong>。因此：货源没有合同（或尚未提供）不算异常、更<strong>不作为降分依据</strong>；比较双方任一方缺合同，合同维度即从综合评分中剔除并重分配权重，绝不给「缺合同」打 0 分。合同允许后期补充，补上后自动重跑 Penetra 更新该维度（通用中性化规则见 10.1）。
+  </div>
+
+  <h2>10.5 交易匹配</h2>
+  <ul>
+    <li>价格 + 币种 + 数量组合比对；价格容差 ±5%，数量取相等或整数倍。</li>
+    <li>交易流程文本关键词（账期 / 定金 / 尾款 / 物流 / 验收）重合度。</li>
+    <li>「价格数量完全一致 + 时间接近」→ 强烈疑似同批转卖。</li>
+  </ul>
+
+  <h2>10.6 货主方匹配</h2>
+  <ul>
+    <li>文本归一化：全角→半角、去空格、繁→简、去公司后缀（有限公司/集团等）。</li>
+    <li>公司名 / 联系人：Jaro-Winkler 相似度（<code>rapidfuzz</code>），阈值 ≥ 0.88 判同主体。</li>
+    <li>电话 / 微信：精确或近精确匹配（阈值 ≥ 0.95）。</li>
+    <li>P1 引入姓名 / 公司 embedding，抓「改名的同一主体」。</li>
+  </ul>
+
+  <h2>10.7 时空匹配</h2>
+  <ul>
+    <li>地点相同或同区域（香港 / 深圳 / 新马泰等）。</li>
+    <li>时间接近度：同一天或相邻数天命中加分。</li>
+  </ul>
+
+  <h2>10.8 综合评分与分级</h2>
+  <p>综合分只对「双方都有证据」的维度计分，<strong>任一缺失维度（合同、货主、流程、价格等）都中性化</strong>——其权重按剩余维度等比重新分配。因此信息不全<strong>不会压低匹配分</strong>，同一批货「一个有合同、一个没合同」照样能匹配上。</p>
+  <pre>overall = 0.40×image + 0.20×contract + 0.15×content + 0.10×trade + 0.10×owner + 0.05×spatio
+（某维度任一方缺失时，其权重按比例分摊到其余维度）</pre>
+  <table>
+    <tr><th style="width:18%">综合分</th><th style="width:26%">分级</th><th>建议动作</th></tr>
+    <tr><td>≥ 0.80</td><td>高置信</td><td>推荐 <code>same_source</code>，显著提示</td></tr>
+    <tr><td>0.55 – 0.80</td><td>中置信</td><td>推荐 <code>suspected</code>，需人工</td></tr>
+    <tr><td>&lt; 0.55</td><td>低置信</td><td>不展示</td></tr>
+  </table>
+
+  <h2>10.9 证据呈现</h2>
+  <ul>
+    <li>每条候选展示：命中维度 + 具体证据（哪张图命中、字段差异、价格差）。</li>
+    <li>并排图对比 + 字段 diff 高亮。</li>
+    <li><strong>永不自动定性</strong>：只给候选与证据，判定权始终在人。</li>
+  </ul>
+</section>
+
+<!-- ======================= 11 AI 解析设计 ======================= -->
+<section class="sec" id="s11">
+  <h1 class="sec-title"><span class="no">11</span> AI 解析设计（Gemini）</h1>
+
+  <h2>11.1 模型与调用</h2>
+  <ul>
+    <li>模型：<code>gemini-2.5-flash</code>（多模态，可读图 + 文本）。</li>
+    <li>SDK：<code>google-genai</code>（Python 官方 SDK）。</li>
+    <li>结构化输出：用 response schema 约束 JSON。</li>
+    <li>Key 管理：本机 <code>.env</code>（不进库、不上传）。</li>
+  </ul>
+
+  <h2>11.2 输入输出</h2>
+  <ul>
+    <li><strong>输入</strong>：多张图片（配置单 / 报价单 / 聊天截图）+ 文本（聊天记录 / 说明）。</li>
+    <li><strong>输出</strong>：9.2 / 9.3 的结构化 JSON，含每字段 <code>confidence</code> 与来源标注。</li>
+  </ul>
+
+  <h2>11.3 Prompt 设计（示意）</h2>
+  <pre>你是算力服务器现货信息抽取器。从给定图片与文本中抽取 B300 货源信息，
+输出严格 JSON，不要输出任何解释性文字。
+
+规则：
+1. 价格单位统一为「万元/台」；若图中写「万美元」或「$」，先换算口径并只取
+   CNY / USD 两种币种；无法判断金额时 price 与 currency 均留 null。
+2. trade_type 只取：国内现货 / 香港现货 / 境外其他地区现货。
+3. status 只取：已交易 / 暂停交易 / 放货中 / 未知（默认未知）。
+4. config_type 只取：整机SXM / 整机HGX / DGX / GB300 NVL72 / 底板模组 / 芯片裸die / 配件。
+5. 抽取 config_params：gpu_model、gpu_memory、gpu_count、form_factor、cpu、
+   cpu_count、system_memory、nvlink、network、storage、power、cooling、rack、
+   total_memory；图中没有的字段留空，不要臆造。
+6. seller_entity 从聊天/抬头提取公司名或联系人，没有则 null。
+7. 每个字段同时输出 confidence（0-1）与来源（哪张图 / 哪句话）。
+
+输出 JSON 结构：
+{
+  "trade_type": "...", "price": 2368, "currency": "CNY", "quantity": 128,
+  "location": "香港", "config_type": "整机SXM",
+  "config_params": { ... },
+  "seller_entity": null, "trade_flow": "...", "status": "放货中",
+  "fields_confidence": { "price": 0.9, "quantity": 0.8, "...": 0.0 }
+}</pre>
+
+  <h2>11.4 容错与人工复核</h2>
+  <ul>
+    <li>解析失败 / 低置信度 → 标记待人工，保留原始素材。</li>
+    <li>支持「重新解析」「单字段修正」。</li>
+    <li>全程可追溯：原始图 ↔ 解析结果 ↔ 入库值。</li>
+  </ul>
+</section>
+
+<!-- ======================= 12 UI/UX 设计 ======================= -->
+<section class="sec" id="s12">
+  <h1 class="sec-title"><span class="no">12</span> UI/UX 设计</h1>
+
+  <h2>12.1 设计语言与令牌（暗色 · 交易台）</h2>
+  <p>整体走<strong>「暗色交易台」</strong>风格：近黑微蓝的底、高信息密度、全局等宽数字，取专业金融终端（Bloomberg / TradingView）的严谨克制，再用少量强调色点出风险与血缘。<strong>高级感来自克制（大量留黑、发丝线、单一强调色），交易感来自密度与数字的精确对齐。</strong></p>
+
+  <h4>色彩令牌</h4>
+  <table>
+    <tr><th style="width:24%">令牌</th><th style="width:14%">色值</th><th>用途</th></tr>
+    <tr><td>bg-canvas</td><td><code>#0A0E14</code></td><td>时间轴画布底（近黑微蓝）</td></tr>
+    <tr><td>bg-surface</td><td><code>#11161F</code></td><td>卡片 / 抽屉 / 面板底</td></tr>
+    <tr><td>bg-elevated</td><td><code>#151B26</code></td><td>悬浮卡片 / tooltip</td></tr>
+    <tr><td>hairline</td><td><code>#1E2632</code></td><td>发丝分隔线 / 网格</td></tr>
+    <tr><td>text-primary</td><td><code>#E6EBF2</code></td><td>主文字 / 价格 / 数量</td></tr>
+    <tr><td>text-secondary</td><td><code>#8B98A9</code></td><td>标签 / 辅助</td></tr>
+    <tr><td>text-tertiary</td><td><code>#55637A</code></td><td>刻度 / 弱化</td></tr>
+    <tr><td>accent（品牌 / 选中）</td><td><code>#2DD4BF</code></td><td>选中态、今日线、主操作</td></tr>
+    <tr><td>accent-dim</td><td><code>#0F766E</code></td><td>品牌底 / 次级强调</td></tr>
+  </table>
+
+  <h4>状态色（货源状态）</h4>
+  <table>
+    <tr><th style="width:26%">状态</th><th>色值</th><th style="width:20%">示意</th></tr>
+    <tr><td>放货中</td><td><code>#38BDF8</code></td><td><span class="pill blue">放货中</span></td></tr>
+    <tr><td>已交易</td><td><code>#34D399</code></td><td><span class="pill green">已交易</span></td></tr>
+    <tr><td>暂停交易</td><td><code>#FBBF24</code></td><td><span class="pill orange">暂停交易</span></td></tr>
+    <tr><td>未知</td><td><code>#64748B</code></td><td><span class="pill gray">未知</span></td></tr>
+    <tr><td>空单 / 风险</td><td><code>#F87171</code></td><td><span class="pill red">空单风险</span></td></tr>
+  </table>
+
+  <h4>关联色（血缘线）</h4>
+  <table>
+    <tr><th>关联类型</th><th>色值</th></tr>
+    <tr><td><code>same_source</code></td><td><code>#F87171</code> 红</td></tr>
+    <tr><td><code>same_batch</code></td><td><code>#FBBF24</code> 琥珀</td></tr>
+    <tr><td><code>same_owner</code></td><td><code>#A78BFA</code> 紫</td></tr>
+    <tr><td><code>same_config</code></td><td><code>#2DD4BF</code> 青</td></tr>
+    <tr><td><code>suspected</code></td><td><code>#55637A</code> 灰虚线</td></tr>
+  </table>
+
+  <h4>字体 / 排版</h4>
+  <ul>
+    <li>标签 / 正文：Inter（回退 SF Pro / PingFang SC）。</li>
+    <li>数字（价格 / 数量 / 时间 / 编号）：JetBrains Mono（或 IBM Plex Mono），开启 <code>tabular-nums</code> 等宽对齐。</li>
+    <li>间距按 4px 网格；卡片圆角 6px；发丝线 1px。</li>
+  </ul>
+
+  <h2>12.2 时间轴（主页）交互设计</h2>
+  <p><strong>设计概念 · 一条「货源之河」</strong>：把血缘树画在时间轴上——每个货源是一张「成交票据（ticket）」，同一血缘簇用贝塞尔曲线连成一条<strong>从左向右流动的河</strong>；最早货源是源头，确认的关联是支流；一批货被拆卖（多个下游转手）时河道分叉，出现空单时支流标红。整体叠加在<strong>成交量密度带</strong>与<strong>时间刻度网格</strong>上，观感对齐行情图 + 代码分支图（git graph）。</p>
+
+  <h3>图层（自底向上）</h3>
+  <ol>
+    <li><strong>网格与时间标尺</strong>：发丝线纵向网格（随缩放切换日/周/月），等宽日期刻度，一条「今日」竖线。</li>
+    <li><strong>成交量密度带</strong>：画布底部一条细直方图，柱高 = 当日货源数量，一眼看出哪几天报单密集（热度）。</li>
+    <li><strong>血缘河流（连线）</strong>：<code>confirmed</code> 关联画贝塞尔曲线，按关联类型着色；<code>suspected</code> 画虚线。</li>
+    <li><strong>货源票据（节点）</strong>：compact 胶囊 或 expanded 卡片（见下）。</li>
+    <li><strong>风险叠加</strong>：空单风险节点红色脉冲；「已交易后再现」加警示角标。</li>
+  </ol>
+
+  <h3>节点（票据）两种形态</h3>
+  <ul>
+    <li><strong>Compact（默认）</strong>：<code>▎HK · 128台 · 2368万</code> —— 左侧 3px 状态色条 + 交易类型 3 字母 + 数量 + 价格（等宽）。</li>
+    <li><strong>Expanded（悬停 / 选中）</strong>：展开为 ticket 卡：状态色条、交易类型、数量、价格（大号等宽）、配置类型、货主、匹配命中数、血缘簇名。</li>
+    <li><strong>风险态</strong>：右上角红点脉冲；已交易节点带「成交」实心标记（像成交回报 print）。</li>
+  </ul>
+
+  <h3>缩放三档</h3>
+  <ul>
+    <li><strong>年</strong>：每年一列，聚合为「该年货源数 / 总台数」，河流折叠为簇级摘要。</li>
+    <li><strong>月</strong>：每月一列，节点收成圆点，同月纵向堆叠。</li>
+    <li><strong>日</strong>：完整细节，每个货源独立票据，血缘河完整展开。</li>
+  </ul>
+  <p class="small">缩放锚定在光标位置（TradingView 式），滚轮 / 双指捏合。</p>
+
+  <h3>交互</h3>
+  <ul>
+    <li><strong>平移</strong>：拖拽画布（grab → grabbing 光标）。</li>
+    <li><strong>回溯</strong>：底部 mini-map（全局缩略 + 可拖动视窗）+「回到今天」；键盘 ←/→ 按天步进。</li>
+    <li><strong>悬停节点</strong>：tooltip 显示等宽数据 + 预览命中证据；同时高亮其整条血缘河（其余淡至 20%）。</li>
+    <li><strong>点击节点</strong>：右侧抽屉滑出（Blotter 风格：字段 / 原始素材 / 合同 / 关联 / 日志）。</li>
+    <li><strong>悬停血缘线</strong>：高亮该链条 + 显示关系类型与置信度标签。</li>
+    <li><strong>风险筛选</strong>：顶部一键「只看风险」隔离空单风险节点。</li>
+  </ul>
+
+  <h3>动效（快、克制的交易台节奏）</h3>
+  <ul>
+    <li>节点入场：scale 0.96→1，120ms，snap 无回弹。</li>
+    <li>血缘高亮：其余淡出 150ms。</li>
+    <li>抽屉：240ms ease-out。</li>
+    <li>风险脉冲：2s 循环，opacity 0.6↔1。</li>
+    <li>缩放：200ms 平滑。</li>
+  </ul>
+
+  <h3>「交易感」落点</h3>
+  <ul>
+    <li>等宽 tabular 数字全局用于价格 / 数量 / 时间 / 编号。</li>
+    <li>价格固定「数字 + 币种 + /台」格式（如 <code>2368万 ¥</code>），单位弱化。</li>
+    <li>成交量密度带（当日货源数）像成交量柱。</li>
+    <li>「今日」竖线 + 顶栏 LIVE 数据新鲜度指示。</li>
+    <li>空单风险红色脉冲（像终端告警）。</li>
+  </ul>
+
+  <h3>「高级感」落点</h3>
+  <ul>
+    <li>近黑微蓝底 + 发丝线 + 单一强调色（teal），低饱和、无重边框。</li>
+    <li>大量留黑，高密度但不杂乱（分组 + 对齐）。</li>
+    <li>微光只用于选中与风险，不做装饰性发光。</li>
+    <li>精确的 4px 网格对齐、6px 圆角、1px 发丝线。</li>
+  </ul>
+
+  <h2>12.3 页面线框图</h2>
+
+  <h3>主页：时间轴（暗色交易台）</h3>
+  <pre class="wire">┌──────────────────────────────────────────────────────────────────────┐
+│ SpotPenetra    [🔍 Finder 搜索___]        LIVE●    [+新货源] [Penetra]│
+├──────────────────────────────────────────────────────────────────────┤
+│ 筛选器      ◀ 2026-12-12 · 13 · 14 · 15 · 16 · 17 ▶      │年│月│日│  │
+│ 交易类型   ────────────────────────────────────────────▶ 时间         │
+│ 状态       ▎(今日竖线)                                               │
+│ 配置类型   ◉──╮            ╭──◉    （贝塞尔血缘河，同色=同簇）         │
+│ 血缘簇     ◉  ╰──◉──╮  ╭──╯                                         │
+│ [只看风险]      ◉(红脉冲)  ◉(成交✓)                                   │
+│  ▁▃▁▅▂▇▄▁   ← 底部「成交量密度带」（柱高=当日货源数）                  │
+├──────────────────────────────────────────────────────────────────────┤
+│ mini-map  ▓▓▓▓▓▓[视窗▓▓]▓▓▓▓▓▓           [回到今天]                  │
+├──────────────────────────────────────────────────────────────────────┤
+│ 详情抽屉（右滑 · Blotter 风）：字段 · 原始素材 · 合同 · 关联 · 日志 diff│
+└──────────────────────────────────────────────────────────────────────┘
+</pre>
+
+  <h3>填报页</h3>
+  <pre class="wire">┌───────────────────────────────────────────────────────────────┐
+│ 新货源                                          [返回]         │
+├───────────────────────────────────────────────────────────────┤
+│  ┌─────────────────────────────────────────────────────────┐  │
+│  │  拖拽/粘贴 图片 · 聊天记录 · 文字 · 上传合同附件        │  │
+│  │                                                         │  │
+│  │          （大输入框，支持多图）                            │  │
+│  └─────────────────────────────────────────────────────────┘  │
+│                                     [ 🔍 一键解析 ]            │
+├───────────────────────────────────────────────────────────────┤
+│  解析回填（人工核对）                                          │
+│  交易类型 [▾] 价格 [____] 币种 [▾] 数量 [__] 所在地 [____]     │
+│  配置类型 [▾] 配置参数 {…} 货方主体 [____] 状态 [▾] 流程 [____] │
+│  合同模版 [主合同▾/居间▾ +附件]（可空，后期补）                 │
+│  ※ 低置信度字段高亮提示                                         │
+│                                     [ 入库 ]                   │
+└───────────────────────────────────────────────────────────────┘
+</pre>
+
+  <h3>Penetra 结果</h3>
+  <pre class="wire">┌───────────────────────────────────────────────────────────────┐
+│ Penetra · SP-20261216-001  命中 3 个候选                       │
+├───────────────────────────────────────────────────────────────┤
+│ ┌───────────────────────────────────────────────────────────┐ │
+│ │ #1 综合 0.92   SP-20261210-007   [确认▾] [丢弃]           │ │
+│ │   雷达图(六维)  图片0.98 合同0.6 内容0.9 交易0.9 货主0.4 时空0.8 │ │
+│ │   证据：图片 pHash 命中(距离3) · 价格一致 · 同配置          │ │
+│ └───────────────────────────────────────────────────────────┘ │
+│ ┌───────────────────────────────────────────────────────────┐ │
+│ │ #2 综合 0.67   SP-20261203-015   [确认▾] [丢弃]           │ │
+│ │   证据：OCR 文本重合 0.75 · 货主一致                        │ │
+│ └───────────────────────────────────────────────────────────┘ │
+└───────────────────────────────────────────────────────────────┘
+</pre>
+
+  <h3>Finder 结果</h3>
+  <pre class="wire">┌───────────────────────────────────────────────────────────────┐
+│ Finder  [上传图片 ▢] 或 [输入公司名/参数 ____]   [搜索]         │
+├───────────────────────────────────────────────────────────────┤
+│  匹配度排序（柱状）   雷达图（各维度）                           │
+│  ██████████ 0.92      ┌─图片──┐                               │
+│  ████████░░ 0.78      │       │ 图片/合同/内容/交易/货主/时空   │
+│  ███░░░░░░░ 0.35      └───────┘                               │
+├───────────────────────────────────────────────────────────────┤
+│  时间轴高亮命中节点  +  血缘图展开                               │
+└───────────────────────────────────────────────────────────────┘
+</pre>
+
+  <h2>12.4 组件与交互</h2>
+  <ul>
+    <li><strong>拖拽缩放</strong>：d3-zoom（时间轴）。</li>
+    <li><strong>悬停 tooltip</strong>：节点气泡显示摘要。</li>
+    <li><strong>点击开抽屉</strong>：右侧滑出详情。</li>
+    <li><strong>确认 / 丢弃</strong>：Penetra 候选的一键操作。</li>
+  </ul>
+
+  <h2>12.5 可视化规范</h2>
+  <ul>
+    <li>雷达图 / 柱状 / 热力用 ECharts；时间轴 / 血缘图用 D3（可控性强）。</li>
+    <li>所有匹配可视化都标注<strong>证据</strong>，而非只给分数。</li>
+  </ul>
+</section>
+
+<!-- ======================= 13 技术架构 ======================= -->
+<section class="sec" id="s13">
+  <h1 class="sec-title"><span class="no">13</span> 技术架构</h1>
+
+  <h2>13.1 总体架构（本地 → 云端）</h2>
+  <pre class="wire">浏览器 (React + TypeScript + Vite)
+        │ HTTP
+后端 (Python FastAPI + uvicorn)  ──▶ Gemini 2.5 Flash (google-genai)
+        │
+   ┌────┴────┐
+  SQLite     本地文件系统（media/ 原始图 · configs/ 配置单）
+  (SQLAlchemy)
+  [P2: Postgres + pgvector + 对象存储]
+</pre>
+
+  <h2>13.2 技术选型</h2>
+  <table>
+    <tr><th style="width:22%">层</th><th>选型</th><th>理由</th></tr>
+    <tr><td>前端</td><td>React 18 + TypeScript + Vite</td><td>生态成熟，可视化库丰富</td></tr>
+    <tr><td>可视化</td><td>D3（时间轴/血缘）+ ECharts（雷达/柱状/热力）</td><td>各取所长</td></tr>
+    <tr><td>后端</td><td>Python FastAPI</td><td>Gemini SDK、图像处理、CLIP 生态最强</td></tr>
+    <tr><td>图片指纹</td><td><code>imagehash</code>（pHash/dHash）+ 颜色直方图 + OCR</td><td>本地、快、鲁棒</td></tr>
+    <tr><td>文本匹配</td><td>归一化 + Jaro-Winkler（<code>rapidfuzz</code>）</td><td>中文公司名/联系人</td></tr>
+    <tr><td>DB</td><td>SQLite + SQLAlchemy ORM</td><td>本地零运维；后期迁 Postgres</td></tr>
+    <tr><td>AI</td><td><code>google-genai</code> + <code>gemini-2.5-flash</code></td><td>多模态读图，成本低</td></tr>
+  </table>
+
+  <h2>13.3 API 接口</h2>
+  <table>
+    <tr><th style="width:12%">方法</th><th style="width:34%">路径</th><th>说明</th></tr>
+    <tr><td>POST</td><td><code>/api/sources</code></td><td>创建货源（含原始素材，触发解析）</td></tr>
+    <tr><td>GET</td><td><code>/api/sources</code></td><td>列表 / 时间轴查询（时间范围、筛选）</td></tr>
+    <tr><td>GET</td><td><code>/api/sources/{id}</code></td><td>货源详情</td></tr>
+    <tr><td>PATCH</td><td><code>/api/sources/{id}</code></td><td>编辑字段（写 EditLog）</td></tr>
+    <tr><td>POST</td><td><code>/api/parse</code></td><td>调用 Gemini 解析（图 + 文本）</td></tr>
+    <tr><td>POST</td><td><code>/api/sources/{id}/penetra</code></td><td>触发相似度穿透</td></tr>
+    <tr><td>GET</td><td><code>/api/matches?query=…</code></td><td>Finder 反查</td></tr>
+    <tr><td>POST</td><td><code>/api/links</code></td><td>确认关联（confirm）</td></tr>
+    <tr><td>DELETE</td><td><code>/api/links/{id}</code></td><td>丢弃关联（reject）</td></tr>
+    <tr><td>GET</td><td><code>/api/clusters/{id}/lineage</code></td><td>血缘树</td></tr>
+  </table>
+
+  <h2>13.4 目录结构</h2>
+  <pre>SpotPenetra/
+├── PRD.html / PRD.md
+├── frontend/                # React 前端
+├── backend/                 # FastAPI 后端
+│   ├── app/
+│   │   ├── api/             # 路由
+│   │   ├── core/            # 配置、Gemini 客户端
+│   │   ├── models/          # SQLAlchemy 模型
+│   │   ├── services/        # 解析、匹配、血缘
+│   │   └── schemas/         # Pydantic schema
+│   ├── data/
+│   │   ├── spotpenetra.db   # SQLite
+│   │   └── media/{source_id}/   # 原始图 + 配置单 + 合同附件
+│   └── .env                 # GEMINI_API_KEY 等
+└── (P2) docker/ deploy/
+</pre>
+
+  <h2>13.5 端口与部署</h2>
+  <ul>
+    <li>前端 Vite 开发服务器：<code>5173</code>；后端 FastAPI/uvicorn：<code>8000</code>。</li>
+    <li>构建时用 <code>lsof -i :PORT</code> 扫描空闲端口，冲突则顺延。</li>
+    <li>本机服务监听 <code>127.0.0.1</code>；VPN 仅用于访问 Gemini 等外部依赖。</li>
+  </ul>
+
+  <h2>13.6 安全与隐私</h2>
+  <ul>
+    <li>全本地：敏感交易数据不出本机。</li>
+    <li>Key 存 <code>.env</code>，不提交、不上云。</li>
+    <li>P2 上云加登录鉴权、数据加密、对象存储私有桶。</li>
+  </ul>
+</section>
+
+<!-- ======================= 14 非功能需求 ======================= -->
+<section class="sec" id="s14">
+  <h1 class="sec-title"><span class="no">14</span> 非功能需求</h1>
+  <table>
+    <tr><th style="width:20%">类别</th><th>要求</th></tr>
+    <tr><td>性能</td><td>单条货源解析 ≤ 15s（含 Gemini）；Penetra 全库扫描（千级）≤ 10s；时间轴千节点流畅。</td></tr>
+    <tr><td>可用性</td><td>单机本地运行，无外部依赖即可查看历史数据（解析/匹配需联网）。</td></tr>
+    <tr><td>数据完整性</td><td>原始素材永久保留；所有变更留日志；不因解析失败丢数据。</td></tr>
+    <tr><td>隐私</td><td>数据不出本机；无第三方埋点；Key 与数据隔离。</td></tr>
+    <tr><td>可移植</td><td>DB schema 与文件结构可平移 Postgres + 对象存储。</td></tr>
+    <tr><td>可维护</td><td>分层清晰（api / services / models / schemas），匹配算法可插拔。</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 15 迭代路线图 ======================= -->
+<section class="sec" id="s15">
+  <h1 class="sec-title"><span class="no">15</span> 迭代路线图</h1>
+
+  <h2>P0（MVP，跑通闭环）</h2>
+  <ul>
+    <li>时间轴（天级、拖拽、回溯、节点详情）</li>
+    <li>填报 + 一键 Gemini 解析入库</li>
+    <li>详情 / 编辑 / 修改日志（diff）</li>
+    <li>Penetra v1：配置单图片 pHash + 内容 + 合同模版（附件 hash / 文本）匹配，确认 / 丢弃</li>
+    <li>Finder v1：文本 / 图 → 匹配度排序 + 时间轴高亮</li>
+    <li>血缘树 v1：confirmed 关联连线</li>
+  </ul>
+  <p class="small">验收：录入→穿透→确认→血缘 四步闭环可走通。</p>
+
+  <h2>P1（增强）</h2>
+  <ul>
+    <li>图片样式指纹增强（颜色直方图 / 布局 / OCR 重合）、CLIP 嵌入（pgvector）</li>
+    <li>合同模版匹配增强：PDF 首页渲染 pHash、抬头 / 当事人抽取、交叉印证货主</li>
+    <li>货主方 / 交易匹配细化；空单甄别规则 R1–R6 上线</li>
+    <li>批量导入聊天记录（微信导出文件）</li>
+    <li>血缘树完善（折叠 / 展开、跨簇合并）；导出还原报告</li>
+    <li>多账号 / 权限（本机小团队）</li>
+  </ul>
+
+  <h2>P2（上云 / 扩展）</h2>
+  <ul>
+    <li>云端部署：Postgres + pgvector + 对象存储 + 鉴权</li>
+    <li>移动端适配，评估转 App</li>
+    <li>通知告警（新货源自动穿透并提醒命中）</li>
+    <li>可选：定时抓取公开报价源</li>
+  </ul>
+</section>
+
+<!-- ======================= 16 度量与成功标准 ======================= -->
+<section class="sec" id="s16">
+  <h1 class="sec-title"><span class="no">16</span> 度量与成功标准</h1>
+  <table>
+    <tr><th style="width:30%">指标</th><th>定义 / 目标</th></tr>
+    <tr><td>录入效率</td><td>一条货源从粘贴到入库 ≤ 2 分钟（含人工核对）</td></tr>
+    <tr><td>解析准确率</td><td>价格 / 数量 / 交易类型字段解析正确率 ≥ 90%（抽样）</td></tr>
+    <tr><td>穿透召回</td><td>对已知同源货源，Penetra 命中 Top-5 召回 ≥ 90%</td></tr>
+    <tr><td>空单拦截</td><td>通过时间轴 + 血缘，成功识别「已交易后再现」案例（定性）</td></tr>
+    <tr><td>使用粘性</td><td>日常接货报录入成为默认动作</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 17 风险与合规 ======================= -->
+<section class="sec" id="s17">
+  <h1 class="sec-title"><span class="no">17</span> 风险与合规</h1>
+  <table>
+    <tr><th style="width:20%">风险</th><th style="width:24%">影响</th><th>应对</th></tr>
+    <tr><td>合规风险（EAR 管制）</td><td>高</td><td>工具定位为内部信息管理与风控，不参与交易撮合与合规规避；交易合规风险由使用方自担</td></tr>
+    <tr><td>数据外泄</td><td>高</td><td>全本地、Key 隔离、数据不出本机</td></tr>
+    <tr><td>误判（误标空单 / 漏标）</td><td>中</td><td>永不做自动定性，确认权在人；阈值可调</td></tr>
+    <tr><td>图片指纹绕过（重做配置单）</td><td>中</td><td>内容匹配 + CLIP 语义嵌入兜底</td></tr>
+    <tr><td>云端迁移数据一致性</td><td>低</td><td>schema 可平移，文件路径抽象为存储层</td></tr>
+  </table>
+
+  <div class="callout danger"><span class="c-label">合规提示 · COMPLIANCE NOTE</span>
+    B300 对华出口受美国 EAR 管制（ECCN 3A090.a / 4A090.a，推定拒绝），绕道进口 / 转售在美、台、东南亚已有多起执法案例。本工具是<strong>内部信息管理与风控工具</strong>，不提供任何绕道、洗货、合规规避建议；交易本身的合规与法律风险由使用方自行评估与承担。
+  </div>
+</section>
+
+<!-- ======================= 18 待确认问题 ======================= -->
+<section class="sec" id="s18">
+  <h1 class="sec-title"><span class="no">18</span> 待确认问题</h1>
+  <table>
+    <tr><th style="width:6%">#</th><th>问题</th><th style="width:30%">默认建议</th></tr>
+    <tr><td>1</td><td>技术栈：后端 Python 还是 Node？</td><td>Python FastAPI（利于 Gemini + 图像处理）</td></tr>
+    <tr><td>2</td><td>P0 是否单人无登录？</td><td>单人无登录，P1 再加账号</td></tr>
+    <tr><td>3</td><td>图片存储：文件系统 or DB blob？</td><td>文件系统（可平移对象存储）</td></tr>
+    <tr><td>4</td><td>时间轴主锚点：货报发生时间 or 录入时间？</td><td>货报发生时间（另存录入时间）</td></tr>
+    <tr><td>5</td><td>匹配阈值默认值</td><td>用第 10 章初始值跑通后调参</td></tr>
+    <tr><td>6</td><td>是否需要「团队共享」？</td><td>P0 单机单人，P1 小团队</td></tr>
+  </table>
+</section>
+
+<!-- ======================= 19 参考资料 ======================= -->
+<section class="sec" id="s19">
+  <h1 class="sec-title"><span class="no">19</span> 参考资料</h1>
+  <ol class="refs">
+    <li>NVIDIA — GB300 NVL72（官方）. <a href="https://www.nvidia.com/en-us/data-center/gb300-nvl72/">nvidia.com/en-us/data-center/gb300-nvl72</a></li>
+    <li>Aquanode — NVIDIA B300 (Blackwell Ultra): Specs and Guide (2026). <a href="https://www.aquanode.io/blog/nvidia-b300-blackwell-ultra-guide">aquanode.io/blog/nvidia-b300-blackwell-ultra-guide</a></li>
+    <li>NVIDIA SEC Form 10-K (2025-10-26) — 出口管制披露. <a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581025000230/nvda-20251026.htm">sec.gov/Archives/edgar/data/1045810/…</a></li>
+    <li>AP News — Taiwan charges 9 over illegal AI server exports to China. <a href="https://apnews.com/article/taiwan-china-us-nvidia-ai-server-chip-illegal-export-511e9ae69d517c49f19512d45b1a8b0c">apnews.com/…</a></li>
+    <li>Bloomberg（经 Investing.com）— Nvidia chip prices surge in China black market. <a href="https://www.investing.com/news/stock-market-news/nvidia-chip-prices-surge-in-china-black-market-amid-us-export-curbs--bloomberg-5078722">investing.com/…</a></li>
+    <li>Mysteel 算力 — 香港 H200 NVL PCIe 报 64200 美金，B300 SXM 整机现货 2368 万元/台（2026-12-11）. <a href="https://suanli.mysteel.com/a/26121111/474D01EBE3E79A68.html">suanli.mysteel.com/…</a></li>
+    <li>材能见闻（今日头条）— 聊聊最近 B300 突然变多的行情（存量货回流）. <a href="https://www.toutiao.com/w/1884346119285834/">toutiao.com/w/1884346119285834</a></li>
+    <li>上游新闻 — 高端 AI 算力涨价凶猛，灰色交易暗流涌动（2026-05-30）. <a href="https://www.cqcb.com/news/56/2026-05-30/6150690.html">cqcb.com/news/56/2026-05-30/6150690.html</a></li>
+    <li>华尔街见闻 — 倒卖 B300：看似暴利，满地陷阱. <a href="https://wallstreetcn.com/articles/3783365">wallstreetcn.com/articles/3783365</a></li>
+    <li>36氪 深氪 Lite — 一台机器 2000 万，隐秘的天价 GPU 生意. <a href="https://36kr.com/p/4063602885039238">36kr.com/p/4063602885039238</a></li>
+    <li>Exxact — TensorEX 8U HGX B300 Server 配置器. <a href="https://configurator.exxactcorp.com/configure/TS4-104366747">configurator.exxactcorp.com/…</a></li>
+    <li>TANDIU — GPU 硬件价格：B300、H200、H20、昇腾 910B 出厂价与市场价. <a href="https://tandiuai.cn/compute">tandiuai.cn/compute</a></li>
+    <li>腾讯新闻 — 高端 AI 算力一卡难求，有人假装期货交易想骗定金（2026-06-03）. <a href="https://news.qq.com/rain/a/20260603A01FST00">news.qq.com/rain/a/20260603A01FST00</a></li>
+  </ol>
+</section>
+
+</body>
+</html>

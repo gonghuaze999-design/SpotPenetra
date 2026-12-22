@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createLink, deleteLink, deleteSource, finder, getContracts, listLinks, listSources, penetra } from './api'
+import type { ContractInfo, MatchResult, SourceRecord } from './types'
+import { CONFIG_TYPES, STATUSES } from './constants'
+import Timeline, { type LinkData } from './components/Timeline'
+import SourceForm from './components/SourceForm'
+import MatchPanel from './components/MatchPanel'
+import EditForm from './components/EditForm'
+import LineageView from './components/LineageView'
+
+function ConfigLine({ cp }: { cp: SourceRecord['config_params'] }) {
+  if (!cp) return null
+  const parts = [cp.brand, cp.memory_spec, cp.network, cp.cooling, cp.condition].filter(Boolean)
+  return parts.length ? <span className="mono">{parts.join(' · ')}</span> : null
+}
+
+export default function App() {
+  const [sources, setSources] = useState<SourceRecord[]>([])
+  const [links, setLinks] = useState<LinkData[]>([])
+  const [showForm, setShowForm] = useState(false)
+  const [selected, setSelected] = useState<SourceRecord | null>(null)
+  const [editing, setEditing] = useState<SourceRecord | null>(null)
+  const [contracts, setContracts] = useState<ContractInfo[]>([])
+  const [matches, setMatches] = useState<{ title: string; results: MatchResult[]; confirm: boolean; sourceId?: string } | null>(null)
+  const [finderQuery, setFinderQuery] = useState('')
+  const [filterType, setFilterType] = useState('')
+  const [filterStatus, setFilterStatus] = useState('')
+  const [filterSeller, setFilterSeller] = useState('')
+  const [lineage, setLineage] = useState<SourceRecord | null>(null)
+  const finderFileRef = useRef<HTMLInputElement>(null)
+
+  const refresh = useCallback(async () => {
+    const s = await listSources().catch(() => [] as SourceRecord[])
+    setSources(s)
+    const l = await listLinks().catch(() => [] as LinkData[])
+    setLinks(l)
+    return s
+  }, [])
+
+  useEffect(() => { refresh() }, [refresh])
+
+  useEffect(() => {
+    if (selected) getContracts(selected.id).then(setContracts).catch(() => setContracts([]))
+    else setContracts([])
+  }, [selected])
+
+  const filteredSources = useMemo(() => sources.filter((s) =>
+    (!filterType || s.config_type === filterType) &&
+    (!filterStatus || s.status === filterStatus) &&
+    (!filterSeller || (s.seller_entity ?? '').includes(filterSeller)),
+  ), [sources, filterType, filterStatus, filterSeller])
+
+  const runPenetra = async (id: string) => {
+    const r = await penetra(id)
+    setMatches({ title: 'Penetra · 货源穿透', results: r, confirm: true, sourceId: id })
+  }
+
+  const runFinder = async (image?: File) => {
+    if (!finderQuery.trim() && !image) return
+    const r = await finder(finderQuery, image)
+    setMatches({ title: 'Finder · 全局反查', results: r, confirm: false })
+  }
+
+  const confirm = async (r: MatchResult, type: string) => {
+    if (matches?.sourceId) {
+      await createLink(matches.sourceId, r.candidate_id, type)
+      refresh()
+    }
+  }
+
+  const onEditSaved = async () => {
+    const s = await refresh()
+    if (selected) {
+      const updated = s.find((x) => x.id === selected.id)
+      if (updated) setSelected(updated)
+    }
+    setEditing(null)
+  }
+
+  const myLinks = selected ? links.filter((l) => l.source_a_id === selected.id || l.source_b_id === selected.id) : []
+  const selTotal = selected && selected.price && selected.quantity ? selected.price * selected.quantity : null
+
+  return (
+    <>
+      <div className="topbar">
+        <span className="brand">SpotPenetra</span>
+        <span className="spacer" />
+        <input
+          type="text"
+          placeholder="Finder：公司名 / 参数（如 B300 288GB 香港）"
+          style={{ width: 360 }}
+          value={finderQuery}
+          onChange={(e) => setFinderQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && runFinder()}
+        />
+        <button onClick={() => runFinder()}>Finder</button>
+        <input ref={finderFileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) runFinder(f); e.target.value = '' }} />
+        <button title="上传图片反查" onClick={() => finderFileRef.current?.click()}>📷 图查</button>
+        <span className="live">LIVE ●</span>
+        <button className="primary" onClick={() => setShowForm(true)}>+ 新货源</button>
+      </div>
+
+      <div className="layout">
+        <aside className="sidebar">
+          <div style={{ fontSize: 11, color: 'var(--text-low)', letterSpacing: '.08em', marginBottom: 12 }}>筛选器</div>
+
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-mid)', marginBottom: 4 }}>型号类型</div>
+            <select value={filterType} onChange={(e) => setFilterType(e.target.value)} style={{ width: '100%' }}>
+              <option value="">全部</option>
+              {CONFIG_TYPES.map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </div>
+
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-mid)', marginBottom: 4 }}>状态</div>
+            <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} style={{ width: '100%' }}>
+              <option value="">全部</option>
+              {STATUSES.map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+          </div>
+
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-mid)', marginBottom: 4 }}>货主关键词</div>
+            <input type="text" value={filterSeller} onChange={(e) => setFilterSeller(e.target.value)} style={{ width: '100%' }} placeholder="公司/联系人" />
+          </div>
+
+          <div style={{ fontSize: 11, color: 'var(--text-low)', marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--hairline)' }}>
+            货源 {sources.length} · 关联 {links.length}
+          </div>
+        </aside>
+
+        <main className="main">
+          <Timeline sources={filteredSources} links={links} selectedId={selected?.id} onSelect={(id) => {
+            const s = sources.find((x) => x.id === id)
+            if (s) setSelected(s)
+          }} />
+
+          {selected && (
+            <div className="drawer">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <b className="mono">{selected.record_no}</b>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button onClick={() => setEditing(selected)} style={{ padding: '4px 10px', fontSize: 12 }}>编辑</button>
+                  <button className="danger" style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => {
+                    if (window.confirm(`确定删除货源 ${selected.record_no}？此操作不可恢复。`)) {
+                      await deleteSource(selected.id)
+                      setSelected(null)
+                      refresh()
+                    }
+                  }}>删除</button>
+                  <button className="ghost" onClick={() => setSelected(null)}>×</button>
+                </div>
+              </div>
+
+              <h3>配置</h3>
+              <div className="kv"><span className="k">型号</span><span className="v">{selected.config_type ?? '—'}</span></div>
+              <div className="kv"><span className="k">配置</span><span className="v"><ConfigLine cp={selected.config_params} /></span></div>
+              <div className="kv"><span className="k">交易类型</span><span className="v">{selected.trade_type}</span></div>
+              <div className="kv"><span className="k">价格</span><span className="v">{selected.price != null ? `${selected.price}万${selected.currency ?? ''}/台` : '—'}</span></div>
+              <div className="kv"><span className="k">数量</span><span className="v">{selected.quantity ?? '—'}台</span></div>
+              <div className="kv"><span className="k">总价</span><span className="v">{selTotal != null ? `${selTotal}万${selected.currency ?? ''}` : '—'}</span></div>
+              <div className="kv"><span className="k">所在地</span><span className="v">{selected.location ?? '—'}</span></div>
+              <div className="kv"><span className="k">货方主体</span><span className="v">{selected.seller_entity ?? '—'}</span></div>
+              <div className="kv"><span className="k">状态</span><span className="v"><span className={`pill pill-${selected.status}`}>{selected.status}</span></span></div>
+
+              {selected.trade_flow && (
+                <>
+                  <h3>交易流程</h3>
+                  <div style={{ fontSize: 13, lineHeight: 1.7 }}>{selected.trade_flow}</div>
+                </>
+              )}
+              {selected.remark && (
+                <>
+                  <h3>备注 · 大小合同</h3>
+                  <div style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--amber)' }}>{selected.remark}</div>
+                </>
+              )}
+
+              {contracts.length > 0 && (
+                <>
+                  <h3>合同模版</h3>
+                  {contracts.map((c) => (
+                    <div key={c.id} className="kv">
+                      <span className="k">{c.type}</span>
+                      <span className="v mono">{c.files.map((f) => f.name).join(' · ')}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+
+              {myLinks.length > 0 && (
+                <>
+                  <h3>关联关系（可撤回）</h3>
+                  {myLinks.map((l) => {
+                    const other = l.source_a_id === selected.id ? l.source_b_id : l.source_a_id
+                    const otherRec = sources.find((s) => s.id === other)
+                    return (
+                      <div key={l.id} className="kv">
+                        <span className="k mono">{l.type}</span>
+                        <span className="v mono">{otherRec?.record_no ?? other.slice(0, 8)}</span>
+                        <button className="danger" style={{ padding: '2px 8px', fontSize: 12 }} onClick={async () => { await deleteLink(l.id); refresh() }}>撤回</button>
+                      </div>
+                    )
+                  })}
+                </>
+              )}
+
+              <button style={{ width: '100%', marginTop: 16 }} onClick={() => setLineage(selected)}>血缘树</button>
+              <button className="primary" style={{ width: '100%', marginTop: 8 }} onClick={() => runPenetra(selected.id)}>Penetra 穿透</button>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {showForm && <SourceForm onCreated={refresh} onClose={() => setShowForm(false)} />}
+      {editing && <EditForm source={editing} onSaved={onEditSaved} onClose={() => setEditing(null)} />}
+      {matches && <MatchPanel title={matches.title} results={matches.results} onConfirm={matches.confirm ? confirm : undefined} onClose={() => setMatches(null)} />}
+      {lineage && <LineageView source={lineage} sources={sources} links={links} onClose={() => setLineage(null)} />}
+    </>
+  )
+}

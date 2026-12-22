@@ -1,0 +1,288 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as d3 from 'd3'
+import type { SourceRecord } from '../types'
+
+export interface LinkData {
+  id: string
+  source_a_id: string
+  source_b_id: string
+  type: string
+}
+
+const STATUS_COLOR: Record<string, string> = {
+  放货中: '#38bdf8',
+  已交易: '#34d399',
+  暂停交易: '#fbbf24',
+  未知: '#64748b',
+}
+const TT_SHORT: Record<string, string> = {
+  国内现货: '国内',
+  香港现货: '香港',
+  境外其他地区现货: '境外',
+}
+const CLUSTER_PALETTE = ['#2dd4bf', '#38bdf8', '#a78bfa', '#fbbf24', '#f472b6', '#fb923c', '#34d399', '#818cf8']
+
+interface Props {
+  sources: SourceRecord[]
+  links: LinkData[]
+  selectedId?: string | null
+  onSelect: (id: string) => void
+}
+
+const dayOf = (s: SourceRecord) => new Date(s.event_time).toISOString().slice(0, 10)
+
+export default function Timeline({ sources, links, selectedId, onSelect }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const axisRef = useRef<SVGGElement>(null)
+  const [size, setSize] = useState({ w: 900, h: 560 })
+  const [domain, setDomain] = useState<[Date, Date] | null>(null)
+  const [selectedDay, setSelectedDay] = useState<string | null>(null)
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    setSize({ w: el.clientWidth, h: el.clientHeight })
+    return () => ro.disconnect()
+  }, [])
+
+  const fullExtent = useMemo<[Date, Date]>(() => {
+    if (!sources.length) return [new Date(Date.now() - 86400000), new Date()]
+    const ts = sources.map((s) => new Date(s.event_time).getTime())
+    return [new Date(Math.min(...ts) - 86400000), new Date(Math.max(...ts) + 86400000)]
+  }, [sources])
+
+  const baseX = useMemo(() => d3.scaleTime().domain(fullExtent).range([8, size.w - 8]), [fullExtent, size.w])
+
+  useEffect(() => setDomain(fullExtent), [fullExtent])
+
+  useEffect(() => {
+    const svg = d3.select(svgRef.current as SVGSVGElement)
+    const zoom = d3.zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.4, 40])
+      .on('zoom', (event: any) => {
+        const nx = event.transform.rescaleX(baseX)
+        setDomain(nx.domain() as [Date, Date])
+      })
+    svg.call(zoom as any)
+    return () => { svg.on('.zoom', null) }
+  }, [baseX])
+
+  const x = useMemo(
+    () => d3.scaleTime().domain(domain ?? fullExtent).range([8, size.w - 8]),
+    [domain, fullExtent, size.w],
+  )
+
+  const clusters = useMemo(() => {
+    const parent: Record<string, string> = {}
+    const find = (a: string): string => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a] } return a }
+    const union = (a: string, b: string) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[rb] = ra }
+    sources.forEach((s) => { parent[s.id] = s.id })
+    links.forEach((l) => {
+      if (parent[l.source_a_id] == null) parent[l.source_a_id] = l.source_a_id
+      if (parent[l.source_b_id] == null) parent[l.source_b_id] = l.source_b_id
+      union(l.source_a_id, l.source_b_id)
+    })
+    const roots = [...new Set(sources.map((s) => find(s.id)))]
+    const colorMap: Record<string, string> = {}
+    roots.forEach((r, i) => { colorMap[r] = CLUSTER_PALETTE[i % CLUSTER_PALETTE.length] })
+    const nodeColor: Record<string, string> = {}
+    sources.forEach((s) => { nodeColor[s.id] = colorMap[find(s.id)] })
+    return { nodeColor, rootOf: (id: string) => find(id) }
+  }, [sources, links])
+
+  // 几何
+  const topPad = 46
+  const densityH = 46
+  const densityTop = size.h - 20 - 8 - densityH
+  const nodeTop = topPad
+  const nodeBottom = densityTop - 12
+  const baselineY = nodeTop + Math.min((nodeBottom - nodeTop) * 0.4, 220)
+
+  // 按天分组，天内按时间排序
+  const dayColumns = useMemo(() => {
+    const m = new Map<string, SourceRecord[]>()
+    sources.forEach((s) => {
+      const d = dayOf(s)
+      if (!m.has(d)) m.set(d, [])
+      m.get(d)!.push(s)
+    })
+    return [...m.entries()]
+      .map(([d, list]) => ({ d, list: [...list].sort((a, b) => new Date(a.event_time).getTime() - new Date(b.event_time).getTime()) }))
+      .sort((a, b) => a.d.localeCompare(b.d))
+  }, [sources])
+
+  const nodeById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources])
+
+  // 卡片几何
+  const P_H = 30, P_W = 150, C_H = 24, C_W = 128, INDENT = 16, GAP = 8
+  const childY = (i: number) => baselineY + P_H / 2 + GAP + i * (C_H + GAP) + C_H / 2
+  const yOf = (s: SourceRecord) => {
+    const d = dayOf(s)
+    const col = dayColumns.find((c) => c.d === d)
+    if (!col) return baselineY
+    const i = col.list.findIndex((x) => x.id === s.id)
+    return i <= 0 ? baselineY : childY(i - 1)
+  }
+
+  const density = useMemo(() => {
+    const byDay = new Map<string, number>()
+    sources.forEach((s) => {
+      const d = dayOf(s)
+      byDay.set(d, (byDay.get(d) ?? 0) + 1)
+    })
+    const max = Math.max(1, ...byDay.values())
+    return Array.from(byDay.entries()).map(([d, n]) => ({ d: new Date(d), n, max }))
+  }, [sources])
+
+  useEffect(() => {
+    const g = d3.select(axisRef.current as SVGGElement)
+    g.selectAll('*').remove()
+    g.call(d3.axisBottom(x).tickFormat(d3.timeFormat('%m-%d') as any).ticks(8).tickSize(5) as any)
+      .attr('color', '#3a4a60')
+      .style('font-family', 'JetBrains Mono, monospace')
+      .style('font-size', '11px')
+  }, [x])
+
+  const todayX = x(new Date())
+
+  const clickDate = (clientX: number) => {
+    const rect = svgRef.current!.getBoundingClientRect()
+    return x.invert(clientX - rect.left).toISOString().slice(0, 10)
+  }
+
+  const labelOf = (s: SourceRecord) => `${TT_SHORT[s.trade_type] ?? s.trade_type} · ${s.quantity ?? '-'}台 · ${s.price != null ? s.price + '万' : '-'}`
+
+  return (
+    <div ref={containerRef} style={{ width: '100%', height: '100%', cursor: 'grab' }}>
+      <svg ref={svgRef} width={size.w} height={size.h} onClick={(e) => setSelectedDay(clickDate(e.clientX))}>
+        <defs>
+          <linearGradient id="densityGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.06" />
+          </linearGradient>
+          <linearGradient id="todayGlow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {x.ticks(12).map((t, i) => (
+          <line key={i} x1={x(t)} x2={x(t)} y1={nodeTop} y2={densityTop} stroke="#0e1420" strokeWidth={1} />
+        ))}
+
+        {density.map(({ d, n, max }) => {
+          const bh = (n / max) * densityH * 0.72
+          return <rect key={d.toISOString()} x={x(d) - 3.5} y={densityTop + densityH - bh} width={7} height={bh} rx={2} fill="url(#densityGrad)" opacity={0.75} />
+        })}
+
+        {/* 选中日高亮带 */}
+        {selectedDay && (
+          <rect
+            x={x(new Date(selectedDay + 'T00:00:00')) - 3}
+            y={nodeTop}
+            width={Math.max(14, x(new Date(selectedDay + 'T23:59:59')) - x(new Date(selectedDay + 'T00:00:00')) + 6)}
+            height={nodeBottom - nodeTop}
+            fill="#2dd4bf"
+            opacity={0.07}
+            rx={4}
+          />
+        )}
+
+        {/* 今日线 */}
+        <rect x={todayX - 3} y={nodeTop} width={6} height={densityTop - nodeTop} fill="url(#todayGlow)" />
+        <line x1={todayX} x2={todayX} y1={nodeTop} y2={densityTop} stroke="#2dd4bf" strokeWidth={1} opacity={0.5} />
+        <g transform={`translate(${todayX}, ${nodeTop - 4})`}>
+          <rect x={-20} y={-12} width={40} height={18} rx={9} fill="#0f1b24" stroke="#1d5a52" strokeWidth={1} />
+          <text x={0} y={1} textAnchor="middle" fill="#2dd4bf" fontSize={10} fontFamily="JetBrains Mono, monospace">今日</text>
+        </g>
+
+        {/* 血缘河连线 */}
+        {links.map((l) => {
+          const a = nodeById.get(l.source_a_id)
+          const b = nodeById.get(l.source_b_id)
+          if (!a || !b) return null
+          const color = clusters.nodeColor[a.id] ?? '#2dd4bf'
+          const xa = x(new Date(a.event_time))
+          const xb = x(new Date(b.event_time))
+          const ya = yOf(a)
+          const yb = yOf(b)
+          const mx = (xa + xb) / 2
+          return <path key={l.id} d={`M ${xa} ${ya} C ${mx} ${ya}, ${mx} ${yb}, ${xb} ${yb}`} fill="none" stroke={color} strokeWidth={1.8} opacity={0.55} />
+        })}
+
+        {/* 每天一列：主货源 + 子货源 */}
+        {dayColumns.map(({ d, list }) => {
+          const xp = x(new Date(d + 'T00:00:00'))
+          return (
+            <g key={d}>
+              {list.map((s, i) => {
+                const primary = i === 0
+                const w = primary ? P_W : C_W
+                const h = primary ? P_H : C_H
+                const cx = xp + (primary ? 0 : INDENT)
+                const cy = primary ? baselineY : childY(i - 1)
+                const sc = STATUS_COLOR[s.status] ?? '#64748b'
+                const isSel = selectedId === s.id || selectedDay === d
+                return (
+                  <g key={s.id} onClick={(e) => { e.stopPropagation(); setSelectedDay(null); onSelect(s.id) }} style={{ cursor: 'pointer' }}>
+                    {clusters.nodeColor[s.id] && <circle cx={cx + w / 2 - 6} cy={cy - h / 2 - 2} r={3} fill={clusters.nodeColor[s.id]} opacity={0.9} />}
+                    <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={6} fill={isSel && primary ? '#13232a' : '#0e1622'} fillOpacity={0.94} stroke={isSel ? '#2dd4bf' : '#1d2a3a'} strokeWidth={1} />
+                    <rect x={cx - w / 2} y={cy - h / 2} width={3.5} height={h} rx={1.75} fill={sc} />
+                    <rect x={cx - w / 2 + 3.5} y={cy - h / 2} width={w - 3.5} height={h} rx={4} fill={sc} opacity={primary ? 0.07 : 0.04} />
+                    <text x={cx - w / 2 + 10} y={cy + (primary ? 4.5 : 4)} fill={primary ? '#eef3f8' : '#c4cedb'} fontSize={primary ? 12.5 : 10.5} fontWeight={primary ? 600 : 400} fontFamily="JetBrains Mono, monospace">{labelOf(s)}</text>
+                  </g>
+                )
+              })}
+            </g>
+          )
+        })}
+
+        <line x1={8} x2={size.w - 8} y1={densityTop} y2={densityTop} stroke="#1c2735" strokeWidth={1} />
+        <g ref={axisRef} transform={`translate(0,${densityTop + 6})`} />
+      </svg>
+
+      <div style={{ position: 'absolute', top: 10, left: 16, display: 'flex', alignItems: 'center', gap: 14, pointerEvents: 'none' }}>
+        <span className="mono" style={{ fontSize: 12, color: 'var(--text-mid)' }}>
+          {domain ? `${d3.timeFormat('%Y-%m-%d')(domain[0])} — ${d3.timeFormat('%Y-%m-%d')(domain[1])}` : ''}
+          {selectedDay ? `  ·  ${selectedDay}` : ''}
+        </span>
+        {Object.entries(STATUS_COLOR).map(([k, c]) => (
+          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-mid)' }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: c, boxShadow: `0 0 6px ${c}66` }} />
+            {k}
+          </span>
+        ))}
+      </div>
+
+      {/* 重置视图 */}
+      <button
+        style={{ position: 'absolute', top: 10, right: 14, padding: '3px 12px', fontSize: 12, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }}
+        onClick={() => setDomain(fullExtent)}
+      >重置视图</button>
+
+      {/* mini-map 缩略导航 */}
+      <div
+        style={{ position: 'absolute', bottom: 3, left: 10, right: 10, height: 22, cursor: 'pointer' }}
+        onClick={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect()
+          const p = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+          const total = fullExtent[1].getTime() - fullExtent[0].getTime()
+          const span = domain ? domain[1].getTime() - domain[0].getTime() : total
+          const center = fullExtent[0].getTime() + p * total
+          setDomain([new Date(center - span / 2), new Date(center + span / 2)])
+        }}
+      >
+        <div style={{ position: 'absolute', top: 10, left: 0, right: 0, height: 2, background: '#1c2735', borderRadius: 1 }} />
+        {domain && (() => {
+          const total = fullExtent[1].getTime() - fullExtent[0].getTime()
+          const left = ((domain[0].getTime() - fullExtent[0].getTime()) / total) * 100
+          const width = ((domain[1].getTime() - domain[0].getTime()) / total) * 100
+          return <div style={{ position: 'absolute', top: 4, left: `${left}%`, width: `${width}%`, height: 14, background: 'rgba(45,212,191,0.14)', border: '1px solid rgba(45,212,191,0.4)', borderRadius: 3, pointerEvents: 'none' }} />
+        })()}
+      </div>
+    </div>
+  )
+}
