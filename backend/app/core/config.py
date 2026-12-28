@@ -12,8 +12,8 @@ PROJECT_ROOT = BACKEND_DIR.parent                  # SpotPenetra
 # 加载项目根目录 .env（密钥不提交，见 .gitignore）
 load_dotenv(PROJECT_ROOT / ".env")
 
-# 本机访问 Google 必须走本地 VPN 代理（直连被墙）
-PROXY = os.getenv("HTTPS_PROXY", "http://127.0.0.1:9567")
+# 代理：仅当环境变量显式设置时才启用（本机需设，海外服务器不设）
+PROXY = os.getenv("HTTPS_PROXY") or os.getenv("HTTP_PROXY") or ""
 if PROXY:
     os.environ.setdefault("HTTPS_PROXY", PROXY)
     os.environ.setdefault("HTTP_PROXY", PROXY)

@@ -31,20 +31,29 @@ def extract_text(data: bytes, filename: str = "") -> str:
 
 
 def _extract_doc(data: bytes) -> str:
-    """用 macOS 自带 textutil 提取 .doc 文本。"""
+    """提取 .doc 文本：macOS 用 textutil，Linux 用 antiword/catdoc。"""
     import os
     import subprocess
+    import sys
     import tempfile
 
     tmp = tempfile.NamedTemporaryFile(suffix=".doc", delete=False)
     try:
         tmp.write(data)
         tmp.close()
-        result = subprocess.run(
-            ["textutil", "-convert", "txt", "-stdout", tmp.name],
-            capture_output=True, timeout=30,
-        )
-        return result.stdout.decode("utf-8", errors="ignore")
+        if sys.platform == "darwin":
+            result = subprocess.run(["textutil", "-convert", "txt", "-stdout", tmp.name], capture_output=True, timeout=30)
+            return result.stdout.decode("utf-8", errors="ignore")
+        # Linux：先 antiword，再 catdoc
+        for tool in (["antiword", tmp.name], ["catdoc", tmp.name]):
+            try:
+                result = subprocess.run(tool, capture_output=True, timeout=30)
+                text = result.stdout.decode("utf-8", errors="ignore")
+                if text.strip():
+                    return text
+            except Exception:
+                continue
+        return ""
     except Exception:
         return ""
     finally:
