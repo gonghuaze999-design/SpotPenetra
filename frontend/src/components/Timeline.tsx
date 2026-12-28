@@ -166,14 +166,6 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
     }
   }, [])
 
-  const zoomBy = (factor: number) => {
-    const cur = domain ?? fullExtent
-    const span = cur[1].getTime() - cur[0].getTime()
-    const newSpan = Math.max(86400000, Math.min(span * factor, 3650 * 86400000))
-    const center = (cur[0].getTime() + cur[1].getTime()) / 2
-    setDomain([new Date(center - newSpan / 2), new Date(center + newSpan / 2)])
-  }
-
   const x = useMemo(
     () => d3.scaleTime().domain(domain ?? fullExtent).range([8, size.w - 8]),
     [domain, fullExtent, size.w],
@@ -378,12 +370,8 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
         ))}
       </div>
 
-      {/* 缩放 + 重置视图 */}
-      <div style={{ position: 'absolute', top: 10, right: 14, display: 'flex', gap: 6 }}>
-        <button style={{ padding: '3px 11px', fontSize: 15, lineHeight: 1, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }} onClick={() => zoomBy(0.7)}>−</button>
-        <button style={{ padding: '3px 11px', fontSize: 15, lineHeight: 1, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }} onClick={() => zoomBy(1.4)}>＋</button>
-        <button style={{ padding: '3px 12px', fontSize: 12, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }} onClick={() => { const now = Date.now(); setDomain([new Date(now - 7 * 86400000), new Date(now + 7 * 86400000)]) }}>重置视图</button>
-      </div>
+      {/* 重置视图 */}
+      <button style={{ position: 'absolute', top: 10, right: 14, padding: '3px 12px', fontSize: 12, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }} onClick={() => { const now = Date.now(); setDomain([new Date(now - 7 * 86400000), new Date(now + 7 * 86400000)]) }}>重置视图</button>
 
       {/* mini-map 缩略导航 */}
       <div
