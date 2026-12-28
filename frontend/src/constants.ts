@@ -7,6 +7,7 @@ export const COOLINGS = ['液冷', '风冷']
 export const CONDITIONS = ['全新整机未拆', '全新整机拆模组', '入境后组装', '国内组装机']
 export const STATUSES = ['放货中', '已交易', '暂停交易', '未知']
 export const CURRENCIES = ['CNY', 'USD']
+export const CONTRACT_TYPES = ['主合同', '居间服务合同', '意向函', '保密协议', '其他']
 export const LINK_TYPES = ['same_source', 'same_batch', 'same_owner', 'same_config', 'suspected']
 export const LINK_TYPE_LABEL: Record<string, string> = {
   same_source: '同一货源',

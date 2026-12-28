@@ -88,6 +88,13 @@ def _image_dim(db: Session, a_id: str, b_id: str) -> tuple:
     if ea and eb:
         c = max(_clip_cosine(x, y) for x in ea for y in eb)
         best = max(best, _clip_to_score(c))
+    # 3) 文本匹配（PDF 配置单）
+    ta = [f.ocr_text for f in fa if f.ocr_text]
+    tb = [f.ocr_text for f in fb if f.ocr_text]
+    if ta and tb:
+        c = max(_sim(re.sub(r"\s+", "", x), re.sub(r"\s+", "", y)) for x in ta for y in tb)
+        if c >= 0.6:
+            best = max(best, c)
     return best, True
 
 

@@ -30,7 +30,13 @@ interface Props {
   onSelect: (id: string) => void
 }
 
-const dayOf = (s: SourceRecord) => new Date(s.event_time).toISOString().slice(0, 10)
+const fmtDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const dayOf = (s: SourceRecord) => fmtDay(new Date(s.created_at))
+const textWidth = (label: string, fontSize: number) => {
+  let w = 0
+  for (const ch of label) w += ch.charCodeAt(0) > 255 ? fontSize : fontSize * 0.6
+  return w
+}
 
 export default function Timeline({ sources, links, selectedId, risks, onSelect }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -51,25 +57,50 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
 
   const fullExtent = useMemo<[Date, Date]>(() => {
     if (!sources.length) return [new Date(Date.now() - 86400000), new Date()]
-    const ts = sources.map((s) => new Date(s.event_time).getTime())
+    const ts = sources.map((s) => new Date(s.created_at).getTime())
     return [new Date(Math.min(...ts) - 86400000), new Date(Math.max(...ts) + 86400000)]
   }, [sources])
 
   const baseX = useMemo(() => d3.scaleTime().domain(fullExtent).range([8, size.w - 8]), [fullExtent, size.w])
 
-  useEffect(() => setDomain(fullExtent), [fullExtent])
+  const dragRef = useRef<{ startX: number; startDomain: [Date, Date] } | null>(null)
+  const movedRef = useRef(false)
 
+  // 初始视图：今天居中，前后 7 天（只设一次，不随数据变化重置）
   useEffect(() => {
-    const svg = d3.select(svgRef.current as SVGSVGElement)
-    const zoom = d3.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.4, 40])
-      .on('zoom', (event: any) => {
-        const nx = event.transform.rescaleX(baseX)
-        setDomain(nx.domain() as [Date, Date])
-      })
-    svg.call(zoom as any)
-    return () => { svg.on('.zoom', null) }
-  }, [baseX])
+    const now = Date.now()
+    setDomain([new Date(now - 7 * 86400000), new Date(now + 7 * 86400000)])
+  }, [])
+
+  const onWheel = (e: React.WheelEvent) => {
+    e.preventDefault()
+    const rect = svgRef.current!.getBoundingClientRect()
+    const px = e.clientX - rect.left
+    const cur = domain ?? fullExtent
+    const span = cur[1].getTime() - cur[0].getTime()
+    const factor = e.deltaY > 0 ? 1.25 : 0.8
+    const newSpan = Math.max(86400000, Math.min(span * factor, 3650 * 86400000))
+    const t = Math.max(0, Math.min(1, (px - 8) / Math.max(1, size.w - 16)))
+    const center = cur[0].getTime() + t * span
+    setDomain([new Date(center - newSpan * t), new Date(center + newSpan * (1 - t))])
+  }
+
+  const onMouseDown = (e: React.MouseEvent) => {
+    dragRef.current = { startX: e.clientX, startDomain: domain ?? fullExtent }
+    movedRef.current = false
+  }
+  const onMouseMove = (e: React.MouseEvent) => {
+    if (!dragRef.current) return
+    if (Math.abs(e.clientX - dragRef.current.startX) > 3) movedRef.current = true
+    const dx = e.clientX - dragRef.current.startX
+    const span = dragRef.current.startDomain[1].getTime() - dragRef.current.startDomain[0].getTime()
+    const shift = (-dx / Math.max(1, size.w - 16)) * span
+    setDomain([
+      new Date(dragRef.current.startDomain[0].getTime() + shift),
+      new Date(dragRef.current.startDomain[1].getTime() + shift),
+    ])
+  }
+  const onMouseUp = () => { dragRef.current = null }
 
   const x = useMemo(
     () => d3.scaleTime().domain(domain ?? fullExtent).range([8, size.w - 8]),
@@ -111,7 +142,7 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
       m.get(d)!.push(s)
     })
     return [...m.entries()]
-      .map(([d, list]) => ({ d, list: [...list].sort((a, b) => new Date(a.event_time).getTime() - new Date(b.event_time).getTime()) }))
+      .map(([d, list]) => ({ d, list: [...list].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) }))
       .sort((a, b) => a.d.localeCompare(b.d))
   }, [sources])
 
@@ -151,14 +182,14 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
 
   const clickDate = (clientX: number) => {
     const rect = svgRef.current!.getBoundingClientRect()
-    return x.invert(clientX - rect.left).toISOString().slice(0, 10)
+    return fmtDay(x.invert(clientX - rect.left))
   }
 
   const labelOf = (s: SourceRecord) => `${TT_SHORT[s.trade_type] ?? s.trade_type} · ${s.quantity ?? '-'}台 · ${s.price != null ? s.price + '万' : '-'}`
 
   return (
     <div ref={containerRef} style={{ width: '100%', height: '100%', cursor: 'grab' }}>
-      <svg ref={svgRef} width={size.w} height={size.h} onClick={(e) => setSelectedDay(clickDate(e.clientX))}>
+      <svg ref={svgRef} width={size.w} height={size.h} onClick={(e) => { if (!movedRef.current) setSelectedDay(clickDate(e.clientX)) }} onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
         <defs>
           <linearGradient id="densityGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.55" />
@@ -206,8 +237,8 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
           const b = nodeById.get(l.source_b_id)
           if (!a || !b) return null
           const color = clusters.nodeColor[a.id] ?? '#2dd4bf'
-          const xa = x(new Date(a.event_time))
-          const xb = x(new Date(b.event_time))
+          const xa = x(new Date(dayOf(a) + 'T00:00:00'))
+          const xb = x(new Date(dayOf(b) + 'T00:00:00'))
           const ya = yOf(a)
           const yb = yOf(b)
           const mx = (xa + xb) / 2
@@ -221,7 +252,8 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
             <g key={d}>
               {list.map((s, i) => {
                 const primary = i === 0
-                const w = primary ? P_W : C_W
+                const fontSize = primary ? 12.5 : 10.5
+                const w = Math.max(primary ? 96 : 72, textWidth(labelOf(s), fontSize) + 22)
                 const h = primary ? P_H : C_H
                 const cx = xp + (primary ? 0 : INDENT)
                 const cy = primary ? baselineY : childY(i - 1)
@@ -235,7 +267,7 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
                     <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={6} fill={isSel && primary ? '#13232a' : '#0e1622'} fillOpacity={0.94} stroke={isSel ? '#2dd4bf' : '#1d2a3a'} strokeWidth={1} />
                     <rect x={cx - w / 2} y={cy - h / 2} width={3.5} height={h} rx={1.75} fill={sc} />
                     <rect x={cx - w / 2 + 3.5} y={cy - h / 2} width={w - 3.5} height={h} rx={4} fill={sc} opacity={primary ? 0.07 : 0.04} />
-                    <text x={cx - w / 2 + 10} y={cy + (primary ? 4.5 : 4)} fill={primary ? '#eef3f8' : '#c4cedb'} fontSize={primary ? 12.5 : 10.5} fontWeight={primary ? 600 : 400} fontFamily="JetBrains Mono, monospace">{labelOf(s)}</text>
+                    <text x={cx - w / 2 + 10} y={cy + (primary ? 4.5 : 4)} fill={primary ? '#eef3f8' : '#c4cedb'} fontSize={fontSize} fontWeight={primary ? 600 : 400} fontFamily="JetBrains Mono, monospace">{labelOf(s)}</text>
                   </g>
                 )
               })}
@@ -263,7 +295,7 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
       {/* 重置视图 */}
       <button
         style={{ position: 'absolute', top: 10, right: 14, padding: '3px 12px', fontSize: 12, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }}
-        onClick={() => setDomain(fullExtent)}
+        onClick={() => { const now = Date.now(); setDomain([new Date(now - 7 * 86400000), new Date(now + 7 * 86400000)]) }}
       >重置视图</button>
 
       {/* mini-map 缩略导航 */}

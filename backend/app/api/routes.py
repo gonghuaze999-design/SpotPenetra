@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from ..core import config
@@ -47,6 +48,14 @@ def _save_media(source_id: str, filename: str, data: bytes) -> str:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
     return rel
+
+
+def _display_name(path: str) -> str:
+    """从存储路径提取原始文件名（去掉 uuid 前缀）。"""
+    name = (path or "").split("/")[-1]
+    if "_" in name and len(name.split("_", 1)[0]) == 32:
+        return name.split("_", 1)[1]
+    return name
 
 
 def _mime_of(filename: str) -> str:
@@ -167,6 +176,79 @@ def delete_source(source_id: str, db: Session = Depends(get_db)):
     return {"ok": True}
 
 
+@router.get("/sources/{source_id}/config-sheets")
+def get_config_sheets(source_id: str, db: Session = Depends(get_db)):
+    """货源配置单文件列表（图片/PDF）。"""
+    _source_or_404(db, source_id)
+    sheets = db.query(ConfigSheet).filter(ConfigSheet.source_id == source_id).all()
+    result = []
+    for sheet in sheets:
+        for f in sheet.files:
+            result.append({"id": f.id, "name": _display_name(f.path), "kind": "pdf" if f.ocr_text else "image"})
+    return result
+
+
+@router.delete("/config-sheet-files/{file_id}")
+def delete_config_sheet_file(file_id: str, db: Session = Depends(get_db)):
+    f = db.get(ConfigSheetFile, file_id)
+    if not f:
+        raise HTTPException(404, "文件不存在")
+    sheet_id = f.config_sheet_id
+    path = config.MEDIA_DIR / f.path
+    db.delete(f)
+    db.flush()
+    sheet = db.get(ConfigSheet, sheet_id)
+    if sheet and not sheet.files:
+        db.delete(sheet)
+    db.commit()
+    if path.exists():
+        path.unlink()
+    return {"ok": True}
+
+
+@router.delete("/contract-files/{file_id}")
+def delete_contract_file(file_id: str, db: Session = Depends(get_db)):
+    f = db.get(ContractFile, file_id)
+    if not f:
+        raise HTTPException(404, "文件不存在")
+    cid = f.contract_id
+    path = config.MEDIA_DIR / f.path
+    db.delete(f)
+    db.flush()
+    tpl = db.get(ContractTemplate, cid)
+    if tpl and not tpl.files:
+        db.delete(tpl)
+    db.commit()
+    if path.exists():
+        path.unlink()
+    return {"ok": True}
+
+
+@router.get("/files/{file_id}/content")
+def get_file_content(file_id: str, db: Session = Depends(get_db)):
+    """按文件 id 返回附件内容（图片/PDF/合同）。"""
+    f = db.get(ConfigSheetFile, file_id) or db.get(ContractFile, file_id)
+    if not f:
+        raise HTTPException(404, "文件不存在")
+    path = config.MEDIA_DIR / f.path
+    if not path.exists():
+        raise HTTPException(404, "文件已丢失")
+    return FileResponse(path)
+
+
+@router.get("/files/{file_id}/text")
+def get_file_text(file_id: str, db: Session = Depends(get_db)):
+    """提取附件文本（docx/pdf/txt 预览用）。"""
+    f = db.get(ConfigSheetFile, file_id) or db.get(ContractFile, file_id)
+    if not f:
+        raise HTTPException(404, "文件不存在")
+    path = config.MEDIA_DIR / f.path
+    if not path.exists():
+        raise HTTPException(404, "文件已丢失")
+    text = contract_text.extract_text(path.read_bytes(), path.name)
+    return {"text": text or ""}
+
+
 @router.post("/sources/{source_id}/config-sheets")
 async def upload_config_sheets(source_id: str, files: List[UploadFile] = File(...), db: Session = Depends(get_db)):
     """上传配置单图片，落盘并计算 dHash/aHash 指纹。"""
@@ -176,15 +258,19 @@ async def upload_config_sheets(source_id: str, files: List[UploadFile] = File(..
     for f in files:
         data = await f.read()
         rel = _save_media(source_id, f.filename or "image", data)
-        emb = clip.embed_image(data)
-        db.add(ConfigSheetFile(
-            id=uuid.uuid4().hex,
-            config_sheet_id=sheet.id,
-            path=rel,
-            phash=images.dhash(data),
-            dhash=images.ahash(data),
-            embedding=json.dumps(emb) if emb else None,
-        ))
+        if (f.filename or "").lower().endswith(".pdf"):
+            text = contract_text.extract_text(data, f.filename or "")
+            db.add(ConfigSheetFile(id=uuid.uuid4().hex, config_sheet_id=sheet.id, path=rel, ocr_text=text or None))
+        else:
+            emb = clip.embed_image(data)
+            db.add(ConfigSheetFile(
+                id=uuid.uuid4().hex,
+                config_sheet_id=sheet.id,
+                path=rel,
+                phash=images.dhash(data),
+                dhash=images.ahash(data),
+                embedding=json.dumps(emb) if emb else None,
+            ))
     db.commit()
     return {"ok": True, "config_sheet_id": sheet.id, "files": len(files)}
 
@@ -196,7 +282,7 @@ def get_contracts(source_id: str, db: Session = Depends(get_db)):
     contracts = db.query(ContractTemplate).filter(ContractTemplate.source_id == source_id).all()
     return [
         {"id": c.id, "type": c.type,
-         "files": [{"id": f.id, "name": (f.path or "").split("/")[-1]} for f in c.files]}
+         "files": [{"id": f.id, "name": _display_name(f.path)} for f in c.files]}
         for c in contracts
     ]
 
@@ -261,11 +347,16 @@ def list_risks(db: Session = Depends(get_db)):
 def list_links(db: Session = Depends(get_db)):
     """已确认的关联关系（血缘连线用）。"""
     links = db.query(Link).filter(Link.status == "confirmed").all()
-    return [
-        {"id": l.id, "source_a_id": l.source_a_id, "source_b_id": l.source_b_id,
-         "type": l.type, "confidence": l.confidence}
-        for l in links
-    ]
+    result = []
+    for l in links:
+        dims = None
+        try:
+            dims = json.loads(l.dimension_scores) if l.dimension_scores else None
+        except json.JSONDecodeError:
+            dims = None
+        result.append({"id": l.id, "source_a_id": l.source_a_id, "source_b_id": l.source_b_id,
+                       "type": l.type, "confidence": l.confidence, "dimension_scores": dims})
+    return result
 
 
 @router.post("/links")

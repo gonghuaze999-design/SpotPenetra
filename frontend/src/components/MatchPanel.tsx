@@ -6,19 +6,16 @@ interface Props {
   title: string
   results: MatchResult[]
   onConfirm?: (r: MatchResult, type: string) => void
+  onView?: (r: MatchResult) => void
   onClose: () => void
 }
 
 const DIM_LABEL: Record<string, string> = {
-  image: '配置单图片',
-  contract: '合同模版',
-  content: '配置内容',
-  trade: '交易',
-  owner: '货主',
-  spatio: '时空',
+  image: '配置单图片', contract: '合同模版', content: '配置内容',
+  trade: '交易', owner: '货主', spatio: '时空',
 }
 
-export default function MatchPanel({ title, results, onConfirm, onClose }: Props) {
+export default function MatchPanel({ title, results, onConfirm, onView, onClose }: Props) {
   const [types, setTypes] = useState<Record<string, string>>({})
 
   return (
@@ -34,7 +31,7 @@ export default function MatchPanel({ title, results, onConfirm, onClose }: Props
         {results.map((r) => (
           <div key={r.candidate_id} style={{ border: '1px solid var(--hairline)', borderRadius: 10, padding: 14, marginBottom: 12, background: 'var(--surface)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <b className="mono">{r.record_no}</b>
+              <b className="mono" style={{ cursor: onView ? 'pointer' : 'default', textDecoration: onView ? 'underline' : 'none' }} onClick={() => onView?.(r)}>{r.record_no}</b>
               <span className="mono" style={{ color: 'var(--accent)', fontWeight: 700 }}>综合 {r.overall.toFixed(2)}</span>
             </div>
 
@@ -52,18 +49,17 @@ export default function MatchPanel({ title, results, onConfirm, onClose }: Props
                 ))}
             </div>
 
-            {onConfirm && (
-              <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--hairline)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-                <select
-                  value={types[r.candidate_id] ?? 'same_source'}
-                  onChange={(e) => setTypes((t) => ({ ...t, [r.candidate_id]: e.target.value }))}
-                  style={{ fontSize: 12 }}
-                >
-                  {LINK_TYPES.map((t) => <option key={t} value={t}>{LINK_TYPE_LABEL[t]}</option>)}
-                </select>
-                <button className="primary" onClick={() => onConfirm(r, types[r.candidate_id] ?? 'same_source')}>确认关联</button>
-              </div>
-            )}
+            <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--hairline)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              {onView && <button onClick={() => onView(r)}>查看详情</button>}
+              {onConfirm && (
+                <>
+                  <select value={types[r.candidate_id] ?? 'same_source'} onChange={(e) => setTypes((t) => ({ ...t, [r.candidate_id]: e.target.value }))} style={{ fontSize: 12 }}>
+                    {LINK_TYPES.map((t) => <option key={t} value={t}>{LINK_TYPE_LABEL[t]}</option>)}
+                  </select>
+                  <button className="primary" onClick={() => onConfirm(r, types[r.candidate_id] ?? 'same_source')}>确认关联</button>
+                </>
+              )}
+            </div>
           </div>
         ))}
       </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createLink, deleteLink, deleteSource, finder, getContracts, getRisks, getToken, importChat, listLinks, listSources, logout, me, penetra } from './api'
-import type { ChatSource, RiskInfo, UserInfo } from './api'
+import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listLinks, listSources, logout, me, penetra } from './api'
+import type { ChatSource, ConfigSheetInfo, RiskInfo, UserInfo } from './api'
 import type { ContractInfo, MatchResult, SourceRecord } from './types'
 import { CONFIG_TYPES, STATUSES } from './constants'
 import Timeline, { type LinkData } from './components/Timeline'
@@ -10,6 +10,7 @@ import EditForm from './components/EditForm'
 import LineageView from './components/LineageView'
 import RisksPanel from './components/RisksPanel'
 import ChatImportPanel from './components/ChatImportPanel'
+import FileViewer from './components/FileViewer'
 import AuthScreen from './components/AuthScreen'
 import UsersPanel from './components/UsersPanel'
 
@@ -26,6 +27,8 @@ export default function App() {
   const [selected, setSelected] = useState<SourceRecord | null>(null)
   const [editing, setEditing] = useState<SourceRecord | null>(null)
   const [contracts, setContracts] = useState<ContractInfo[]>([])
+  const [configSheets, setConfigSheets] = useState<ConfigSheetInfo[]>([])
+  const [viewFile, setViewFile] = useState<{ id: string; name: string } | null>(null)
   const [matches, setMatches] = useState<{ title: string; results: MatchResult[]; confirm: boolean; sourceId?: string } | null>(null)
   const [finderQuery, setFinderQuery] = useState('')
   const [filterType, setFilterType] = useState('')
@@ -73,8 +76,13 @@ export default function App() {
   }, [sources, authUser])
 
   useEffect(() => {
-    if (selected) getContracts(selected.id).then(setContracts).catch(() => setContracts([]))
-    else setContracts([])
+    if (selected) {
+      getContracts(selected.id).then(setContracts).catch(() => setContracts([]))
+      getConfigSheets(selected.id).then(setConfigSheets).catch(() => setConfigSheets([]))
+    } else {
+      setContracts([])
+      setConfigSheets([])
+    }
   }, [selected])
 
   const filteredSources = useMemo(() => sources.filter((s) =>
@@ -96,8 +104,16 @@ export default function App() {
 
   const confirm = async (r: MatchResult, type: string) => {
     if (matches?.sourceId) {
-      await createLink(matches.sourceId, r.candidate_id, type)
+      await createLink(matches.sourceId, r.candidate_id, type, r.overall)
       refresh()
+    }
+  }
+
+  const viewCandidate = (r: MatchResult) => {
+    const s = sources.find((x) => x.id === r.candidate_id)
+    if (s) {
+      setMatches(null)
+      setSelected(s)
     }
   }
 
@@ -220,13 +236,32 @@ export default function App() {
                 </>
               )}
 
+              {configSheets.length > 0 && (
+                <>
+                  <h3>配置单（点击查看）</h3>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {configSheets.map((f) => (
+                      <span key={f.id} onClick={() => setViewFile({ id: f.id, name: f.name })} style={{ cursor: 'pointer', fontSize: 11, color: 'var(--text-mid)', padding: '5px 10px', border: '1px solid var(--hairline)', borderRadius: 6 }}>
+                        {f.kind === 'pdf' ? '📄' : '🖼'} {f.name}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+
               {contracts.length > 0 && (
                 <>
-                  <h3>合同模版</h3>
+                  <h3>合同模版（点击查看）</h3>
                   {contracts.map((c) => (
-                    <div key={c.id} className="kv">
-                      <span className="k">{c.type}</span>
-                      <span className="v mono">{c.files.map((f) => f.name).join(' · ')}</span>
+                    <div key={c.id} style={{ padding: '4px 0' }}>
+                      <div style={{ fontSize: 12, color: 'var(--text-mid)' }}>{c.type}</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                        {c.files.map((f) => (
+                          <span key={f.id} onClick={() => setViewFile({ id: f.id, name: f.name })} style={{ cursor: 'pointer', fontSize: 11, color: 'var(--text-mid)', padding: '5px 10px', border: '1px solid var(--hairline)', borderRadius: 6 }}>
+                            📄 {f.name}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </>
@@ -258,10 +293,11 @@ export default function App() {
 
       {showForm && <SourceForm onCreated={refresh} onClose={() => setShowForm(false)} />}
       {editing && <EditForm source={editing} onSaved={onEditSaved} onClose={() => setEditing(null)} />}
-      {matches && <MatchPanel title={matches.title} results={matches.results} onConfirm={matches.confirm ? confirm : undefined} onClose={() => setMatches(null)} />}
+      {matches && <MatchPanel title={matches.title} results={matches.results} onConfirm={matches.confirm ? confirm : undefined} onView={viewCandidate} onClose={() => setMatches(null)} />}
       {lineage && <LineageView source={lineage} sources={sources} links={links} onClose={() => setLineage(null)} />}
       {risks && <RisksPanel risks={risks} onClose={() => setRisks(null)} />}
       {chatSources && <ChatImportPanel sources={chatSources} onDone={refresh} onClose={() => setChatSources(null)} />}
+      {viewFile && <FileViewer fileId={viewFile.id} name={viewFile.name} onClose={() => setViewFile(null)} />}
       {showUsers && <UsersPanel onClose={() => setShowUsers(false)} />}
     </>
   )

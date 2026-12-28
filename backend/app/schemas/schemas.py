@@ -1,10 +1,11 @@
 """Pydantic 请求/响应模型。"""
 from __future__ import annotations
 
-from datetime import datetime
+import json
+from datetime import datetime, timezone
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer, field_validator
 
 
 class SourceCreate(BaseModel):
@@ -60,6 +61,22 @@ class SourceOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+    @field_validator("config_params", mode="before")
+    @classmethod
+    def _parse_config_params(cls, v):
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except json.JSONDecodeError:
+                return None
+        return v
+
+    @field_serializer("event_time", "created_at", "updated_at")
+    def _serialize_dt(self, dt, _info):
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.isoformat()
 
 
 class LinkCreate(BaseModel):

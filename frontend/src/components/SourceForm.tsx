@@ -1,11 +1,16 @@
 import { useRef, useState } from 'react'
 import { createSource, parseSource, uploadConfigSheets, uploadContracts } from '../api'
-import { BRANDS, CONDITIONS, CONFIG_TYPES, COOLINGS, CURRENCIES, MEMORY_SPECS, NETWORKS, STATUSES, TRADE_TYPES } from '../constants'
+import { BRANDS, CONDITIONS, CONFIG_TYPES, CONTRACT_TYPES, COOLINGS, CURRENCIES, MEMORY_SPECS, NETWORKS, STATUSES, TRADE_TYPES } from '../constants'
 import type { ConfigParams, ParseResult } from '../types'
 
 interface Props {
   onCreated: () => void
   onClose: () => void
+}
+
+interface ContractGroup {
+  type: string
+  files: File[]
 }
 
 function Select({ label, value, options, onChange, allowEmpty }: { label: string; value: string; options: string[]; onChange: (v: string) => void; allowEmpty?: boolean }) {
@@ -31,8 +36,7 @@ function Text({ label, value, onChange, placeholder }: { label: string; value: s
 
 export default function SourceForm({ onCreated, onClose }: Props) {
   const [images, setImages] = useState<File[]>([])
-  const [contracts, setContracts] = useState<File[]>([])
-  const [contractType, setContractType] = useState('主合同')
+  const [contracts, setContracts] = useState<ContractGroup[]>([])
   const [text, setText] = useState('')
   const [parsed, setParsed] = useState<ParseResult | null>(null)
   const [cp, setCp] = useState<ConfigParams>({})
@@ -40,6 +44,7 @@ export default function SourceForm({ onCreated, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const contractRef = useRef<HTMLInputElement>(null)
+  const contractTarget = useRef(0)
 
   const onParse = async () => {
     setBusy(true)
@@ -55,6 +60,15 @@ export default function SourceForm({ onCreated, onClose }: Props) {
 
   const setField = (k: keyof ParseResult, v: string) => setParsed((p) => ({ ...p, [k]: v }))
   const setCpField = (k: keyof ConfigParams, v: string) => setCp((c) => ({ ...c, [k]: v }))
+
+  const addContract = () => setContracts((cs) => [...cs, { type: '主合同', files: [] }])
+  const pickContract = (i: number) => { contractTarget.current = i; contractRef.current?.click() }
+  const onContractFiles = (files: File[]) => {
+    const i = contractTarget.current
+    setContracts((cs) => cs.map((c, idx) => idx === i ? { ...c, files: [...c.files, ...files] } : c))
+  }
+  const removeContract = (i: number) => setContracts((cs) => cs.filter((_, idx) => idx !== i))
+  const setContractType = (i: number, t: string) => setContracts((cs) => cs.map((c, idx) => idx === i ? { ...c, type: t } : c))
 
   const price = parsed?.price ?? 0
   const quantity = parsed?.quantity ?? 0
@@ -77,7 +91,9 @@ export default function SourceForm({ onCreated, onClose }: Props) {
     }
     const src = await createSource(payload)
     if (images.length) await uploadConfigSheets(src.id, images)
-    if (contracts.length) await uploadContracts(src.id, contractType, contracts)
+    for (const c of contracts) {
+      if (c.files.length) await uploadContracts(src.id, c.type, c.files)
+    }
     onCreated()
     onClose()
   }
@@ -97,26 +113,37 @@ export default function SourceForm({ onCreated, onClose }: Props) {
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <button onClick={() => fileRef.current?.click()}>上传配置单图 {images.length ? `(${images.length})` : ''}</button>
-            <button onClick={() => contractRef.current?.click()}>上传合同 {contracts.length ? `(${contracts.length})` : ''}</button>
-            <select value={contractType} onChange={(e) => setContractType(e.target.value)}>
-              <option>主合同</option>
-              <option>居间服务合同</option>
-            </select>
+
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button onClick={() => fileRef.current?.click()}>+ 添加配置单 {images.length ? `(${images.length})` : ''}</button>
+            <button onClick={addContract}>+ 添加合同</button>
           </div>
-          <input ref={fileRef} type="file" multiple accept="image/*" hidden onChange={(e) => setImages(Array.from(e.target.files ?? []))} />
-          <input ref={contractRef} type="file" multiple hidden onChange={(e) => setContracts(Array.from(e.target.files ?? []))} />
-          {(images.length > 0 || contracts.length > 0) && (
-            <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+
+          <input ref={fileRef} type="file" multiple accept="image/*,.pdf" hidden onChange={(e) => { setImages((prev) => [...prev, ...Array.from(e.target.files ?? [])]); e.target.value = '' }} />
+          <input ref={contractRef} type="file" multiple hidden onChange={(e) => { onContractFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
+
+          {/* 配置单预览 */}
+          {images.length > 0 && (
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
               {images.map((f, i) => (
-                <img key={`img-${i}`} src={URL.createObjectURL(f)} alt="" style={{ width: 64, height: 44, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--hairline)' }} />
-              ))}
-              {contracts.map((f, i) => (
-                <span key={`c-${i}`} style={{ fontSize: 11, color: 'var(--text-mid)', padding: '6px 10px', border: '1px solid var(--hairline)', borderRadius: 6 }}>📄 {f.name}</span>
+                f.type.startsWith('image/')
+                  ? <img key={`img-${i}`} src={URL.createObjectURL(f)} alt="" style={{ width: 64, height: 44, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--hairline)' }} />
+                  : <span key={`img-${i}`} style={{ fontSize: 11, color: 'var(--text-mid)', padding: '6px 10px', border: '1px solid var(--hairline)', borderRadius: 6 }}>📄 {f.name}</span>
               ))}
             </div>
           )}
+
+          {/* 多份合同 */}
+          {contracts.map((c, i) => (
+            <div key={i} style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <select value={c.type} onChange={(e) => setContractType(i, e.target.value)} style={{ width: 130 }}>
+                {CONTRACT_TYPES.map((t) => <option key={t}>{t}</option>)}
+              </select>
+              <button onClick={() => pickContract(i)}>选择文件 {c.files.length ? `(${c.files.length})` : ''}</button>
+              <span style={{ fontSize: 11, color: 'var(--text-mid)' }}>{c.files.map((f) => f.name).join('、')}</span>
+              <button className="danger" style={{ padding: '2px 8px', fontSize: 12 }} onClick={() => removeContract(i)}>×</button>
+            </div>
+          ))}
         </div>
 
         <button className="primary" onClick={onParse} disabled={busy}>
@@ -165,13 +192,7 @@ export default function SourceForm({ onCreated, onClose }: Props) {
 
               <div className="field-row" style={{ alignItems: 'flex-start' }}>
                 <label>备注</label>
-                <textarea
-                  className="val"
-                  placeholder="大小合同 / 其他非标约定事项…"
-                  style={{ minHeight: 70 }}
-                  value={remark}
-                  onChange={(e) => setRemark(e.target.value)}
-                />
+                <textarea className="val" placeholder="大小合同 / 其他非标约定事项…" style={{ minHeight: 70 }} value={remark} onChange={(e) => setRemark(e.target.value)} />
               </div>
             </div>
             <button className="primary" onClick={onSave} style={{ marginTop: 14 }}>入库</button>

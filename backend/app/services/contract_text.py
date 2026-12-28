@@ -23,9 +23,35 @@ def extract_text(data: bytes, filename: str = "") -> str:
             text = docx2txt.process(BytesIO(data))
         except Exception:
             text = ""
+    elif name.endswith(".doc"):
+        text = _extract_doc(data)
     if not text.strip():
         text = data.decode("utf-8", errors="ignore")
     return (text or "").strip()
+
+
+def _extract_doc(data: bytes) -> str:
+    """用 macOS 自带 textutil 提取 .doc 文本。"""
+    import os
+    import subprocess
+    import tempfile
+
+    tmp = tempfile.NamedTemporaryFile(suffix=".doc", delete=False)
+    try:
+        tmp.write(data)
+        tmp.close()
+        result = subprocess.run(
+            ["textutil", "-convert", "txt", "-stdout", tmp.name],
+            capture_output=True, timeout=30,
+        )
+        return result.stdout.decode("utf-8", errors="ignore")
+    except Exception:
+        return ""
+    finally:
+        try:
+            os.unlink(tmp.name)
+        except OSError:
+            pass
 
 
 _PARTY_RE = re.compile(r"(甲方|乙方|卖方|买方|供方|需方|抬头|公司名称|单位名称)[：:\s]*([^\s：:，,。；;（）()]{2,40})")

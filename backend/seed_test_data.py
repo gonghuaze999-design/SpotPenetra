@@ -55,19 +55,29 @@ def _img(text):
 
 
 def reset():
-    for m in (EditLog, ConfigSheetFile, ConfigSheet, ContractFile, ContractTemplate,
-              RawMaterial, Link, SourceRecord, Cluster):
-        db.query(m).delete()
+    """只清空 2026-11-30 之前的测试数据，绝不删除用户录入的真实货源。"""
+    cutoff = datetime(2026, 11, 30, tzinfo=timezone.utc)
+    test_ids = []
+    for s in db.query(SourceRecord).all():
+        et = s.event_time
+        if et.tzinfo is None:
+            et = et.replace(tzinfo=timezone.utc)
+        if et < cutoff:
+            test_ids.append(s.id)
+    for sid in test_ids:
+        db.query(Link).filter((Link.source_a_id == sid) | (Link.source_b_id == sid)).delete()
+        rec = db.get(SourceRecord, sid)
+        if rec:
+            db.delete(rec)
+        shutil.rmtree(config.MEDIA_DIR / sid, ignore_errors=True)
     db.commit()
-    shutil.rmtree(config.MEDIA_DIR, ignore_errors=True)
-    config.MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def add(no, dt, trade_type, price, currency, quantity, location, config_type, cp,
         seller=None, status="放货中", remark=None, flow=None, img_text=None, contract=None):
     sid = uuid.uuid4().hex
     db.add(SourceRecord(
-        id=sid, record_no=no, event_time=dt,
+        id=sid, record_no=no, event_time=dt, created_at=dt, updated_at=dt,
         trade_type=trade_type, price=price, currency=currency, quantity=quantity,
         location=location, config_type=config_type,
         config_params=json.dumps(cp, ensure_ascii=False) if cp else None,

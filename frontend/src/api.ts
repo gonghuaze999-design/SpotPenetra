@@ -77,7 +77,41 @@ export interface ContractInfo {
 
 export async function getContracts(id: string): Promise<ContractInfo[]> {
   const r = await apiFetch(`/api/sources/${id}/contracts`)
+  if (!r.ok) return []
   return r.json()
+}
+
+export interface ConfigSheetInfo {
+  id: string
+  name: string
+  kind: string
+}
+
+export async function getConfigSheets(id: string): Promise<ConfigSheetInfo[]> {
+  const r = await apiFetch(`/api/sources/${id}/config-sheets`)
+  if (!r.ok) return []
+  return r.json()
+}
+
+export async function getFileBlob(fileId: string): Promise<Blob | null> {
+  const r = await apiFetch(`/api/files/${fileId}/content`)
+  if (!r.ok) return null
+  return r.blob()
+}
+
+export async function getFileText(fileId: string): Promise<string> {
+  const r = await apiFetch(`/api/files/${fileId}/text`)
+  if (!r.ok) return ''
+  const d = await r.json()
+  return d.text ?? ''
+}
+
+export async function deleteConfigSheetFile(fileId: string): Promise<void> {
+  await apiFetch(`/api/config-sheet-files/${fileId}`, { method: 'DELETE' })
+}
+
+export async function deleteContractFile(fileId: string): Promise<void> {
+  await apiFetch(`/api/contract-files/${fileId}`, { method: 'DELETE' })
 }
 
 export async function penetra(id: string): Promise<MatchResult[]> {
@@ -98,6 +132,7 @@ export interface LinkData {
   source_a_id: string
   source_b_id: string
   type: string
+  confidence?: number | null
 }
 
 export async function listLinks(): Promise<LinkData[]> {
@@ -106,8 +141,8 @@ export async function listLinks(): Promise<LinkData[]> {
   return r.json()
 }
 
-export async function createLink(sourceA: string, sourceB: string, type: string): Promise<void> {
-  await apiFetch('/api/links', { method: 'POST', body: JSON.stringify({ source_a_id: sourceA, source_b_id: sourceB, type }) })
+export async function createLink(sourceA: string, sourceB: string, type: string, confidence?: number): Promise<void> {
+  await apiFetch('/api/links', { method: 'POST', body: JSON.stringify({ source_a_id: sourceA, source_b_id: sourceB, type, confidence }) })
 }
 
 export async function deleteLink(id: string): Promise<void> {
