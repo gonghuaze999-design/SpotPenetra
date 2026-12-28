@@ -7,8 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     antiword catdoc \
     && rm -rf /var/lib/apt/lists/*
 
-# 先装 CPU 版 torch（Linux 默认 pip 会拉巨大的 CUDA 版）
-RUN pip install --no-cache-dir torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
+# 先装 CPU 版 torch（Linux 默认 pip 会拉巨大的 CUDA 版）；双索引：CPU 索引取 torch，PyPI 取依赖
+RUN pip install --no-cache-dir torch==2.2.2 \
+    --index-url https://download.pytorch.org/whl/cpu \
+    --extra-index-url https://pypi.org/simple
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
