@@ -27,6 +27,8 @@ export interface SourceRecord {
   status: string
   cluster_id?: string | null
   scan_state: string
+  owner_id?: string | null
+  owner_name?: string | null
 }
 
 export interface ParseResult {
@@ -55,4 +57,5 @@ export interface MatchResult {
   status?: string
   location?: string
   seller_entity?: string
+  owner_name?: string | null
 }

@@ -50,7 +50,7 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
     if user.status == "rejected":
         raise HTTPException(403, "账户已被拒绝")
     token = auth.create_session(db, user.id)
-    return {"token": token, "username": user.username, "role": user.role, "phone": user.phone}
+    return {"token": token, "id": user.id, "username": user.username, "role": user.role, "phone": user.phone}
 
 
 @router.post("/logout")

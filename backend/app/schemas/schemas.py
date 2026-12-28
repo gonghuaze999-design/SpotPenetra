@@ -58,6 +58,8 @@ class SourceOut(BaseModel):
     status: str
     cluster_id: Optional[str] = None
     scan_state: str
+    owner_id: Optional[str] = None
+    owner_name: Optional[str] = None
 
     class Config:
         from_attributes = True

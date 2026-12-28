@@ -29,7 +29,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: UserInfo) => vo
 
   return (
     <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 360, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 14, padding: 28 }}>
+      <div style={{ width: 'min(360px, 92vw)', background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 14, padding: 28 }}>
         <div className="brand" style={{ fontSize: 20, marginBottom: 6 }}>SpotPenetra</div>
         <div className="muted" style={{ fontSize: 12, marginBottom: 20 }}>算力现货货源甄别系统</div>
 

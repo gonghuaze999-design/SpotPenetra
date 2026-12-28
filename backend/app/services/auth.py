@@ -52,3 +52,10 @@ def get_admin_user(user: User = Depends(get_current_user)) -> User:
     if user.role != "admin":
         raise HTTPException(403, "需要管理员权限")
     return user
+
+
+def get_owner_filter(user: User, scope: str = "self"):
+    """读操作的可见范围：非 admin 恒只看自己；admin 在 scope=all 时不过滤（返回 None）。"""
+    if user.role == "admin" and scope == "all":
+        return None
+    return user.id

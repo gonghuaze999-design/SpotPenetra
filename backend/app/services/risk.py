@@ -1,7 +1,9 @@
 """空单/风险预警：R1 同图复现、R2 已交易后再现、R5 货主漂移、R6 信息残缺。"""
+from typing import Optional
+
 from sqlalchemy.orm import Session
 
-from ..models import ConfigSheet, ConfigSheetFile, SourceRecord
+from ..models import ConfigSheet, ConfigSheetFile, SourceRecord, User
 from . import images
 from .matching import _cfg, _gpu_of
 
@@ -12,8 +14,12 @@ def _image_hashes(db: Session, source_id: str) -> list:
     return [f.phash for f in files]
 
 
-def compute_risks(db: Session) -> list:
-    sources = db.query(SourceRecord).order_by(SourceRecord.event_time).all()
+def compute_risks(db: Session, owner_id: Optional[str] = None) -> list:
+    q = db.query(SourceRecord)
+    if owner_id:
+        q = q.filter(SourceRecord.owner_id == owner_id)
+    sources = q.order_by(SourceRecord.event_time).all()
+    owner_names = {u.id: u.username for u in db.query(User).all()}
     risks = []
 
     # R6 信息残缺
@@ -58,6 +64,10 @@ def compute_risks(db: Session) -> list:
                 if ca.get("brand") and ca.get("brand") == cb.get("brand"):
                     risks.append({"source_id": b.id, "record_no": b.record_no, "type": "owner_drift",
                                   "reason": f"货主漂移：同 {ga} {ca.get('brand')} 配置但货主不同", "severity": "medium"})
+
+    # 附归属账户名
+    for r in risks:
+        r["owner_name"] = owner_names.get(r["source_id"])
 
     # 同 source 同 type 去重
     seen, deduped = set(), []

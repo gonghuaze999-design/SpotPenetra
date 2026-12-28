@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listLinks, listSources, logout, me, penetra } from './api'
-import type { ChatSource, ConfigSheetInfo, RiskInfo, UserInfo } from './api'
-import type { ContractInfo, MatchResult, SourceRecord } from './types'
-import { CONFIG_TYPES, STATUSES } from './constants'
+import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listLinks, listSources, logout, me, penetra, setScope as setApiScope } from './api'
+import type { ChatSource, ConfigSheetInfo, ContractInfo, RiskInfo, UserInfo } from './api'
+import type { MatchResult, SourceRecord } from './types'
+import { CONFIG_TYPES, STATUSES, ownerColor } from './constants'
 import Timeline, { type LinkData } from './components/Timeline'
 import SourceForm from './components/SourceForm'
 import MatchPanel from './components/MatchPanel'
@@ -41,6 +41,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState<UserInfo | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [showUsers, setShowUsers] = useState(false)
+  const [scope, setScope] = useState<'self' | 'all'>('self')
   const finderFileRef = useRef<HTMLInputElement>(null)
   const chatFileRef = useRef<HTMLInputElement>(null)
 
@@ -52,7 +53,12 @@ export default function App() {
     return s
   }, [])
 
-  useEffect(() => { if (authUser) refresh() }, [refresh, authUser])
+  const changeScope = (s: 'self' | 'all') => {
+    setScope(s)
+    setApiScope(s)
+  }
+
+  useEffect(() => { if (authUser) refresh() }, [refresh, authUser, scope])
 
   useEffect(() => {
     if (getToken()) {
@@ -73,7 +79,7 @@ export default function App() {
       rs.forEach((r) => { if (!m[r.source_id] || order[r.severity] > order[m[r.source_id]]) m[r.source_id] = r.severity })
       setRiskMap(m)
     }).catch(() => {})
-  }, [sources, authUser])
+  }, [sources, authUser, scope])
 
   useEffect(() => {
     if (selected) {
@@ -153,6 +159,12 @@ export default function App() {
         <button onClick={() => chatFileRef.current?.click()}>导入聊天</button>
         <button title="操作手册" onClick={() => window.open('/manual.html', '_blank')}>📖 手册</button>
         <span style={{ color: 'var(--text-mid)', fontSize: 12 }} className="mono">{authUser.username}</span>
+        {authUser.role === 'admin' && (
+          <div className="scope-toggle" title="数据范围">
+            <button className={scope === 'self' ? 'scope-on' : ''} onClick={() => changeScope('self')}>我的</button>
+            <button className={scope === 'all' ? 'scope-on' : ''} onClick={() => changeScope('all')}>全部</button>
+          </div>
+        )}
         {authUser.role === 'admin' && <button onClick={() => setShowUsers(true)}>用户管理</button>}
         <button onClick={async () => { await logout(); setAuthUser(null) }}>退出</button>
         <span className="live">LIVE ●</span>
@@ -190,7 +202,7 @@ export default function App() {
         </aside>
 
         <main className="main">
-          <Timeline sources={filteredSources} links={links} selectedId={selected?.id} risks={riskMap} onSelect={(id) => {
+          <Timeline sources={filteredSources} links={links} selectedId={selected?.id} risks={riskMap} selfId={authUser.id} onSelect={(id) => {
             const s = sources.find((x) => x.id === id)
             if (s) setSelected(s)
           }} />
@@ -200,14 +212,18 @@ export default function App() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <b className="mono">{selected.record_no}</b>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => setEditing(selected)} style={{ padding: '4px 10px', fontSize: 12 }}>编辑</button>
-                  <button className="danger" style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => {
-                    if (window.confirm(`确定删除货源 ${selected.record_no}？此操作不可恢复。`)) {
-                      await deleteSource(selected.id)
-                      setSelected(null)
-                      refresh()
-                    }
-                  }}>删除</button>
+                  {selected.owner_id === authUser.id && (
+                    <>
+                      <button onClick={() => setEditing(selected)} style={{ padding: '4px 10px', fontSize: 12 }}>编辑</button>
+                      <button className="danger" style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => {
+                        if (window.confirm(`确定删除货源 ${selected.record_no}？此操作不可恢复。`)) {
+                          await deleteSource(selected.id)
+                          setSelected(null)
+                          refresh()
+                        }
+                      }}>删除</button>
+                    </>
+                  )}
                   <button className="ghost" onClick={() => setSelected(null)}>×</button>
                 </div>
               </div>
@@ -222,6 +238,14 @@ export default function App() {
               <div className="kv"><span className="k">所在地</span><span className="v">{selected.location ?? '—'}</span></div>
               <div className="kv"><span className="k">货方主体</span><span className="v">{selected.seller_entity ?? '—'}</span></div>
               <div className="kv"><span className="k">状态</span><span className="v"><span className={`pill pill-${selected.status}`}>{selected.status}</span></span></div>
+              <div className="kv">
+                <span className="k">录入账户</span>
+                <span className="v" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: ownerColor(selected.owner_name), flex: 'none' }} />
+                  {selected.owner_name ?? '—'}
+                  {selected.owner_id !== authUser.id && <span style={{ color: 'var(--violet)', fontSize: 11 }}>(他人)</span>}
+                </span>
+              </div>
 
               {selected.trade_flow && (
                 <>

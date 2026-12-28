@@ -16,3 +16,12 @@ export const LINK_TYPE_LABEL: Record<string, string> = {
   same_config: '同配置',
   suspected: '疑似',
 }
+
+// 账户归属配色：按 owner_name 稳定哈希到固定调色板
+export const OWNER_PALETTE = ['#38bdf8', '#a78bfa', '#f472b6', '#fb923c', '#34d399', '#818cf8', '#fbbf24']
+export function ownerColor(name?: string | null): string {
+  if (!name) return '#64748b'
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0
+  return OWNER_PALETTE[Math.abs(h) % OWNER_PALETTE.length]
+}

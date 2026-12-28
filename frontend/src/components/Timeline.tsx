@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import type { SourceRecord } from '../types'
+import { ownerColor } from '../constants'
 
 export interface LinkData {
   id: string
   source_a_id: string
   source_b_id: string
   type: string
+  confidence?: number | null
 }
 
 const STATUS_COLOR: Record<string, string> = {
@@ -27,6 +29,7 @@ interface Props {
   links: LinkData[]
   selectedId?: string | null
   risks?: Record<string, string>
+  selfId?: string | null
   onSelect: (id: string) => void
 }
 
@@ -38,7 +41,7 @@ const textWidth = (label: string, fontSize: number) => {
   return w
 }
 
-export default function Timeline({ sources, links, selectedId, risks, onSelect }: Props) {
+export default function Timeline({ sources, links, selectedId, risks, selfId, onSelect }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const axisRef = useRef<SVGGElement>(null)
@@ -102,6 +105,32 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
   }
   const onMouseUp = () => { dragRef.current = null }
 
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return
+    dragRef.current = { startX: e.touches[0].clientX, startDomain: domain ?? fullExtent }
+    movedRef.current = false
+  }
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (!dragRef.current || e.touches.length !== 1) return
+    if (Math.abs(e.touches[0].clientX - dragRef.current.startX) > 3) movedRef.current = true
+    const dx = e.touches[0].clientX - dragRef.current.startX
+    const span = dragRef.current.startDomain[1].getTime() - dragRef.current.startDomain[0].getTime()
+    const shift = (-dx / Math.max(1, size.w - 16)) * span
+    setDomain([
+      new Date(dragRef.current.startDomain[0].getTime() + shift),
+      new Date(dragRef.current.startDomain[1].getTime() + shift),
+    ])
+  }
+  const onTouchEnd = () => { dragRef.current = null }
+
+  const zoomBy = (factor: number) => {
+    const cur = domain ?? fullExtent
+    const span = cur[1].getTime() - cur[0].getTime()
+    const newSpan = Math.max(86400000, Math.min(span * factor, 3650 * 86400000))
+    const center = (cur[0].getTime() + cur[1].getTime()) / 2
+    setDomain([new Date(center - newSpan / 2), new Date(center + newSpan / 2)])
+  }
+
   const x = useMemo(
     () => d3.scaleTime().domain(domain ?? fullExtent).range([8, size.w - 8]),
     [domain, fullExtent, size.w],
@@ -124,6 +153,13 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
     sources.forEach((s) => { nodeColor[s.id] = colorMap[find(s.id)] })
     return { nodeColor, rootOf: (id: string) => find(id) }
   }, [sources, links])
+
+  const otherOwners = useMemo(() => {
+    if (!selfId) return [] as string[]
+    const set = new Set<string>()
+    sources.forEach((s) => { if (s.owner_id && s.owner_id !== selfId && s.owner_name) set.add(s.owner_name) })
+    return [...set]
+  }, [sources, selfId])
 
   // 几何
   const topPad = 46
@@ -189,7 +225,7 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
 
   return (
     <div ref={containerRef} style={{ width: '100%', height: '100%', cursor: 'grab' }}>
-      <svg ref={svgRef} width={size.w} height={size.h} onClick={(e) => { if (!movedRef.current) setSelectedDay(clickDate(e.clientX)) }} onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
+      <svg ref={svgRef} width={size.w} height={size.h} style={{ touchAction: 'none' }} onClick={(e) => { if (!movedRef.current) setSelectedDay(clickDate(e.clientX)) }} onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
         <defs>
           <linearGradient id="densityGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.55" />
@@ -264,6 +300,7 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
                   <g key={s.id} onClick={(e) => { e.stopPropagation(); setSelectedDay(null); onSelect(s.id) }} style={{ cursor: 'pointer' }}>
                     {clusters.nodeColor[s.id] && <circle cx={cx + w / 2 - 6} cy={cy - h / 2 - 2} r={3} fill={clusters.nodeColor[s.id]} opacity={0.9} />}
                     {riskSev && <circle cx={cx - w / 2 + 5} cy={cy - h / 2 + 5} r={3.5} fill={riskSev === 'high' ? '#f87171' : riskSev === 'medium' ? '#fbbf24' : '#64748b'} />}
+                    {selfId && s.owner_id && s.owner_id !== selfId && <circle cx={cx + w / 2 - 5} cy={cy - h / 2 + 5} r={3.5} fill={ownerColor(s.owner_name)} />}
                     <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={6} fill={isSel && primary ? '#13232a' : '#0e1622'} fillOpacity={0.94} stroke={isSel ? '#2dd4bf' : '#1d2a3a'} strokeWidth={1} />
                     <rect x={cx - w / 2} y={cy - h / 2} width={3.5} height={h} rx={1.75} fill={sc} />
                     <rect x={cx - w / 2 + 3.5} y={cy - h / 2} width={w - 3.5} height={h} rx={4} fill={sc} opacity={primary ? 0.07 : 0.04} />
@@ -290,13 +327,20 @@ export default function Timeline({ sources, links, selectedId, risks, onSelect }
             {k}
           </span>
         ))}
+        {otherOwners.map((name) => (
+          <span key={name} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-mid)' }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: ownerColor(name), boxShadow: `0 0 6px ${ownerColor(name)}66` }} />
+            {name}
+          </span>
+        ))}
       </div>
 
-      {/* 重置视图 */}
-      <button
-        style={{ position: 'absolute', top: 10, right: 14, padding: '3px 12px', fontSize: 12, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }}
-        onClick={() => { const now = Date.now(); setDomain([new Date(now - 7 * 86400000), new Date(now + 7 * 86400000)]) }}
-      >重置视图</button>
+      {/* 缩放 + 重置视图 */}
+      <div style={{ position: 'absolute', top: 10, right: 14, display: 'flex', gap: 6 }}>
+        <button style={{ padding: '3px 11px', fontSize: 15, lineHeight: 1, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }} onClick={() => zoomBy(0.7)}>−</button>
+        <button style={{ padding: '3px 11px', fontSize: 15, lineHeight: 1, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }} onClick={() => zoomBy(1.4)}>＋</button>
+        <button style={{ padding: '3px 12px', fontSize: 12, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }} onClick={() => { const now = Date.now(); setDomain([new Date(now - 7 * 86400000), new Date(now + 7 * 86400000)]) }}>重置视图</button>
+      </div>
 
       {/* mini-map 缩略导航 */}
       <div

@@ -10,7 +10,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from ..models import ConfigSheet, ConfigSheetFile, ContractFile, ContractTemplate, SourceRecord
+from ..models import ConfigSheet, ConfigSheetFile, ContractFile, ContractTemplate, SourceRecord, User
 from . import images
 
 WEIGHTS = {
@@ -225,14 +225,18 @@ def compute_match(db: Session, a: SourceRecord, b: SourceRecord) -> tuple:
     return round(overall, 3), detail
 
 
-def penetra(db: Session, source_id: str) -> list:
+def penetra(db: Session, source_id: str, owner_id: Optional[str] = None) -> list:
     target = db.get(SourceRecord, source_id)
     if not target:
         raise ValueError("货源不存在")
     target_gpu = _gpu_of(target)
-    candidates = (db.query(SourceRecord)
-                  .filter(SourceRecord.id != source_id,
-                          SourceRecord.event_time <= target.event_time).all())
+    q = (db.query(SourceRecord)
+         .filter(SourceRecord.id != source_id,
+                 SourceRecord.event_time <= target.event_time))
+    if owner_id:
+        q = q.filter(SourceRecord.owner_id == owner_id)
+    candidates = q.all()
+    owner_names = {u.id: u.username for u in db.query(User).all()}
     results = []
     for c in candidates:
         # GPU 型号硬门槛：型号不同不可能是同一批货，直接排除
@@ -251,6 +255,7 @@ def penetra(db: Session, source_id: str) -> list:
                 "price": c.price,
                 "quantity": c.quantity,
                 "status": c.status,
+                "owner_name": owner_names.get(c.owner_id),
             })
     results.sort(key=lambda r: -r["overall"])
     return results
@@ -296,7 +301,7 @@ def _finder_match(db: Session, virtual, q_hash, raw_query: str, src: SourceRecor
     return round(overall, 3), detail
 
 
-def finder(db: Session, query_text: str = "", image_bytes=None) -> list:
+def finder(db: Session, query_text: str = "", image_bytes=None, owner_id: Optional[str] = None) -> list:
     """全局反查：以图/公司名/参数为输入，对全库做相似度匹配。"""
     from types import SimpleNamespace
 
@@ -324,7 +329,11 @@ def finder(db: Session, query_text: str = "", image_bytes=None) -> list:
     q_hash = images.dhash(image_bytes) if image_bytes else None
     raw_query = (query_text or "").strip()
 
-    sources = db.query(SourceRecord).all()
+    q = db.query(SourceRecord)
+    if owner_id:
+        q = q.filter(SourceRecord.owner_id == owner_id)
+    sources = q.all()
+    owner_names = {u.id: u.username for u in db.query(User).all()}
     results = []
     for s in sources:
         overall, detail = _finder_match(db, virtual, q_hash, raw_query, s)
@@ -341,6 +350,7 @@ def finder(db: Session, query_text: str = "", image_bytes=None) -> list:
                 "location": s.location,
                 "seller_entity": s.seller_entity,
                 "status": s.status,
+                "owner_name": owner_names.get(s.owner_id),
             })
     results.sort(key=lambda r: -r["overall"])
     return results

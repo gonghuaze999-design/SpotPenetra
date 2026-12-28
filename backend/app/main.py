@@ -15,17 +15,25 @@ with engine.begin() as conn:
     cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(source_record)")}
     if "remark" not in cols:
         conn.exec_driver_sql("ALTER TABLE source_record ADD COLUMN remark TEXT")
+    if "owner_id" not in cols:
+        conn.exec_driver_sql("ALTER TABLE source_record ADD COLUMN owner_id VARCHAR(36)")
     ccols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(config_sheet_file)")}
     if "embedding" not in ccols:
         conn.exec_driver_sql("ALTER TABLE config_sheet_file ADD COLUMN embedding TEXT")
 
 # 种子管理员账户 admin / mcfly1201
-from .models import User  # noqa: E402
+from .models import SourceRecord, User  # noqa: E402
 db = SessionLocal()
-if not db.query(User).filter(User.username == "admin").first():
-    db.add(User(username="admin", password_hash=auth.hash_password("mcfly1201"),
-                phone="", role="admin", status="approved"))
+admin = db.query(User).filter(User.username == "admin").first()
+if not admin:
+    admin = User(username="admin", password_hash=auth.hash_password("mcfly1201"),
+                 phone="", role="admin", status="approved")
+    db.add(admin)
     db.commit()
+    db.refresh(admin)
+# 存量货源 backfill 到 admin 名下（数据隔离迁移）
+db.query(SourceRecord).filter(SourceRecord.owner_id.is_(None)).update({"owner_id": admin.id})
+db.commit()
 db.close()
 
 app = FastAPI(title="SpotPenetra API", version="0.1.0")

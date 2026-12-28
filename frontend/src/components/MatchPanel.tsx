@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LINK_TYPES, LINK_TYPE_LABEL } from '../constants'
+import { LINK_TYPES, LINK_TYPE_LABEL, ownerColor } from '../constants'
 import type { MatchResult } from '../types'
 
 interface Props {
@@ -37,6 +37,7 @@ export default function MatchPanel({ title, results, onConfirm, onView, onClose 
 
             <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
               {r.trade_type} · {r.location ?? '-'} · {r.price != null ? r.price + '万' : '-'} / {r.quantity ?? '-'}台 · <span className="mono">{r.status}</span>
+              {r.owner_name && <span style={{ color: ownerColor(r.owner_name), marginLeft: 4 }}> · 👤 {r.owner_name}</span>}
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>

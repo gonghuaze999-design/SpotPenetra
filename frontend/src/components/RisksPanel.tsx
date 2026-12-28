@@ -1,4 +1,5 @@
 import type { RiskInfo } from '../api'
+import { ownerColor } from '../constants'
 
 const TYPE_LABEL: Record<string, string> = {
   resold_after_sold: '已交易后再现',
@@ -22,7 +23,10 @@ export default function RisksPanel({ risks, onClose }: { risks: RiskInfo[]; onCl
         {risks.map((r, i) => (
           <div key={i} style={{ border: '1px solid var(--hairline)', borderLeft: `3px solid ${SEV_COLOR[r.severity] ?? '#64748b'}`, borderRadius: 8, padding: 11, marginBottom: 10, background: 'var(--surface)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <b className="mono">{r.record_no}</b>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <b className="mono">{r.record_no}</b>
+                {r.owner_name && <span style={{ fontSize: 11, color: ownerColor(r.owner_name) }}>👤 {r.owner_name}</span>}
+              </div>
               <span style={{ fontSize: 11, color: SEV_COLOR[r.severity] ?? '#64748b' }}>{TYPE_LABEL[r.type] ?? r.type}</span>
             </div>
             <div className="muted" style={{ fontSize: 12, marginTop: 5, lineHeight: 1.6 }}>{r.reason}</div>

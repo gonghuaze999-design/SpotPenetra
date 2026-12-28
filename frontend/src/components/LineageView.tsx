@@ -1,5 +1,6 @@
 import type { SourceRecord } from '../types'
 import type { LinkData } from './Timeline'
+import { ownerColor } from '../constants'
 
 interface Props {
   source: SourceRecord
@@ -115,6 +116,7 @@ export default function LineageView({ source, sources, links, onClose }: Props) 
                 <div className="muted" style={{ fontSize: 12, marginTop: 5, lineHeight: 1.6 }}>
                   {fmtDate(s.created_at)} · {s.config_type ?? '—'}
                   {s.seller_entity ? ` · ${s.seller_entity}` : ' · 货主未知'}
+                  {s.owner_name ? <span style={{ color: ownerColor(s.owner_name) }}> · 👤 {s.owner_name}</span> : null}
                   <br />
                   {s.price != null ? `${s.price}万${s.currency ?? ''}/台 · ` : ''}{s.quantity ?? '—'}台
                   {s.remark ? ` · ${s.remark}` : ''}

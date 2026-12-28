@@ -21,6 +21,7 @@ from ..models import (
     EditLog,
     Link,
     SourceRecord,
+    User,
 )
 from ..schemas.schemas import LinkCreate, ParseOut, SourceCreate, SourceOut, SourceUpdate
 from ..services import auth, clip, contract_text, gemini_client, images, matching, risk
@@ -71,6 +72,50 @@ def _mime_of(filename: str) -> str:
     return "image/png"
 
 
+def _source_out(rec: SourceRecord, db: Session) -> dict:
+    """ORM 货源 → 响应 dict（附 owner_name，避免懒加载/会话关闭问题）。"""
+    owner = db.get(User, rec.owner_id) if rec.owner_id else None
+    return {
+        "id": rec.id,
+        "record_no": rec.record_no,
+        "event_time": rec.event_time,
+        "created_at": rec.created_at,
+        "updated_at": rec.updated_at,
+        "trade_type": rec.trade_type,
+        "price": rec.price,
+        "currency": rec.currency,
+        "quantity": rec.quantity,
+        "location": rec.location,
+        "config_type": rec.config_type,
+        "config_params": rec.config_params,
+        "seller_entity": rec.seller_entity,
+        "trade_flow": rec.trade_flow,
+        "remark": rec.remark,
+        "status": rec.status,
+        "cluster_id": rec.cluster_id,
+        "scan_state": rec.scan_state,
+        "owner_id": rec.owner_id,
+        "owner_name": owner.username if owner else None,
+    }
+
+
+def _assert_owner(rec: SourceRecord, user: User) -> None:
+    """写操作用：仅限 owner 本人（admin 也只能改自己的）。"""
+    if rec.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="无权操作他人货源")
+
+
+def _assert_readable(rec: SourceRecord, user: User, scope: str) -> None:
+    """读操作用：admin「全部」可读所有，其余只能读自己的。"""
+    owner = auth.get_owner_filter(user, scope)
+    if owner and rec.owner_id != owner:
+        raise HTTPException(status_code=403, detail="无权查看他人货源")
+
+
+def _source_owner_map(db: Session) -> dict:
+    return {s.id: s.owner_id for s in db.query(SourceRecord.id, SourceRecord.owner_id).all()}
+
+
 @router.post("/parse", response_model=ParseOut)
 async def parse(
     files: List[UploadFile] = File(default=[]),
@@ -88,7 +133,11 @@ async def parse(
 
 
 @router.post("/sources", response_model=SourceOut)
-def create_source(payload: SourceCreate, db: Session = Depends(get_db)):
+def create_source(
+    payload: SourceCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     rec = SourceRecord(
         record_no=_gen_record_no(db),
         event_time=payload.event_time or _utcnow(),
@@ -103,11 +152,12 @@ def create_source(payload: SourceCreate, db: Session = Depends(get_db)):
         trade_flow=payload.trade_flow,
         remark=payload.remark,
         status=payload.status,
+        owner_id=user.id,
     )
     db.add(rec)
     db.commit()
     db.refresh(rec)
-    return rec
+    return _source_out(rec, db)
 
 
 @router.get("/sources", response_model=List[SourceOut])
@@ -115,16 +165,21 @@ def list_sources(
     start: Optional[str] = None,
     end: Optional[str] = None,
     status: Optional[str] = None,
+    scope: str = "self",
     db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
 ):
     q = db.query(SourceRecord)
+    owner = auth.get_owner_filter(user, scope)
+    if owner:
+        q = q.filter(SourceRecord.owner_id == owner)
     if start:
         q = q.filter(SourceRecord.event_time >= datetime.fromisoformat(start))
     if end:
         q = q.filter(SourceRecord.event_time <= datetime.fromisoformat(end))
     if status:
         q = q.filter(SourceRecord.status == status)
-    return q.order_by(SourceRecord.event_time).all()
+    return [_source_out(r, db) for r in q.order_by(SourceRecord.event_time).all()]
 
 
 def _source_or_404(db: Session, source_id: str) -> SourceRecord:
@@ -135,13 +190,26 @@ def _source_or_404(db: Session, source_id: str) -> SourceRecord:
 
 
 @router.get("/sources/{source_id}", response_model=SourceOut)
-def get_source(source_id: str, db: Session = Depends(get_db)):
-    return _source_or_404(db, source_id)
+def get_source(
+    source_id: str,
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
+    rec = _source_or_404(db, source_id)
+    _assert_readable(rec, user, scope)
+    return _source_out(rec, db)
 
 
 @router.patch("/sources/{source_id}", response_model=SourceOut)
-def update_source(source_id: str, payload: SourceUpdate, db: Session = Depends(get_db)):
+def update_source(
+    source_id: str,
+    payload: SourceUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     rec = _source_or_404(db, source_id)
+    _assert_owner(rec, user)
     updates = payload.model_dump(exclude_unset=True)
     note = updates.pop("note", None)
 
@@ -162,13 +230,18 @@ def update_source(source_id: str, payload: SourceUpdate, db: Session = Depends(g
 
     db.commit()
     db.refresh(rec)
-    return rec
+    return _source_out(rec, db)
 
 
 @router.delete("/sources/{source_id}")
-def delete_source(source_id: str, db: Session = Depends(get_db)):
+def delete_source(
+    source_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """删除货源（级联删配置单/合同/原始素材/编辑日志，清理关联关系与媒体文件）。"""
     rec = _source_or_404(db, source_id)
+    _assert_owner(rec, user)
     db.query(Link).filter((Link.source_a_id == source_id) | (Link.source_b_id == source_id)).delete()
     db.delete(rec)
     db.commit()
@@ -177,9 +250,15 @@ def delete_source(source_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/sources/{source_id}/config-sheets")
-def get_config_sheets(source_id: str, db: Session = Depends(get_db)):
+def get_config_sheets(
+    source_id: str,
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """货源配置单文件列表（图片/PDF）。"""
-    _source_or_404(db, source_id)
+    rec = _source_or_404(db, source_id)
+    _assert_readable(rec, user, scope)
     sheets = db.query(ConfigSheet).filter(ConfigSheet.source_id == source_id).all()
     result = []
     for sheet in sheets:
@@ -189,10 +268,18 @@ def get_config_sheets(source_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/config-sheet-files/{file_id}")
-def delete_config_sheet_file(file_id: str, db: Session = Depends(get_db)):
+def delete_config_sheet_file(
+    file_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     f = db.get(ConfigSheetFile, file_id)
     if not f:
         raise HTTPException(404, "文件不存在")
+    sheet = db.get(ConfigSheet, f.config_sheet_id)
+    rec = db.get(SourceRecord, sheet.source_id) if sheet else None
+    if rec:
+        _assert_owner(rec, user)
     sheet_id = f.config_sheet_id
     path = config.MEDIA_DIR / f.path
     db.delete(f)
@@ -207,10 +294,18 @@ def delete_config_sheet_file(file_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/contract-files/{file_id}")
-def delete_contract_file(file_id: str, db: Session = Depends(get_db)):
+def delete_contract_file(
+    file_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     f = db.get(ContractFile, file_id)
     if not f:
         raise HTTPException(404, "文件不存在")
+    tpl = db.get(ContractTemplate, f.contract_id)
+    rec = db.get(SourceRecord, tpl.source_id) if tpl else None
+    if rec:
+        _assert_owner(rec, user)
     cid = f.contract_id
     path = config.MEDIA_DIR / f.path
     db.delete(f)
@@ -225,11 +320,25 @@ def delete_contract_file(file_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/files/{file_id}/content")
-def get_file_content(file_id: str, db: Session = Depends(get_db)):
+def get_file_content(
+    file_id: str,
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """按文件 id 返回附件内容（图片/PDF/合同）。"""
     f = db.get(ConfigSheetFile, file_id) or db.get(ContractFile, file_id)
     if not f:
         raise HTTPException(404, "文件不存在")
+    rec = None
+    if isinstance(f, ConfigSheetFile):
+        sheet = db.get(ConfigSheet, f.config_sheet_id)
+        rec = db.get(SourceRecord, sheet.source_id) if sheet else None
+    else:
+        tpl = db.get(ContractTemplate, f.contract_id)
+        rec = db.get(SourceRecord, tpl.source_id) if tpl else None
+    if rec:
+        _assert_readable(rec, user, scope)
     path = config.MEDIA_DIR / f.path
     if not path.exists():
         raise HTTPException(404, "文件已丢失")
@@ -237,11 +346,25 @@ def get_file_content(file_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/files/{file_id}/text")
-def get_file_text(file_id: str, db: Session = Depends(get_db)):
+def get_file_text(
+    file_id: str,
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """提取附件文本（docx/pdf/txt 预览用）。"""
     f = db.get(ConfigSheetFile, file_id) or db.get(ContractFile, file_id)
     if not f:
         raise HTTPException(404, "文件不存在")
+    rec = None
+    if isinstance(f, ConfigSheetFile):
+        sheet = db.get(ConfigSheet, f.config_sheet_id)
+        rec = db.get(SourceRecord, sheet.source_id) if sheet else None
+    else:
+        tpl = db.get(ContractTemplate, f.contract_id)
+        rec = db.get(SourceRecord, tpl.source_id) if tpl else None
+    if rec:
+        _assert_readable(rec, user, scope)
     path = config.MEDIA_DIR / f.path
     if not path.exists():
         raise HTTPException(404, "文件已丢失")
@@ -250,9 +373,15 @@ def get_file_text(file_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/sources/{source_id}/config-sheets")
-async def upload_config_sheets(source_id: str, files: List[UploadFile] = File(...), db: Session = Depends(get_db)):
+async def upload_config_sheets(
+    source_id: str,
+    files: List[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """上传配置单图片，落盘并计算 dHash/aHash 指纹。"""
-    _source_or_404(db, source_id)
+    rec = _source_or_404(db, source_id)
+    _assert_owner(rec, user)
     sheet = ConfigSheet(id=uuid.uuid4().hex, source_id=source_id, kind="image")
     db.add(sheet)
     for f in files:
@@ -276,9 +405,15 @@ async def upload_config_sheets(source_id: str, files: List[UploadFile] = File(..
 
 
 @router.get("/sources/{source_id}/contracts")
-def get_contracts(source_id: str, db: Session = Depends(get_db)):
+def get_contracts(
+    source_id: str,
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """货源的合同模版列表（类型 + 附件）。"""
-    _source_or_404(db, source_id)
+    rec = _source_or_404(db, source_id)
+    _assert_readable(rec, user, scope)
     contracts = db.query(ContractTemplate).filter(ContractTemplate.source_id == source_id).all()
     return [
         {"id": c.id, "type": c.type,
@@ -293,9 +428,11 @@ async def upload_contracts(
     contract_type: str = Form(...),
     files: List[UploadFile] = File(...),
     db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
 ):
     """上传合同模版附件（主合同/居间服务合同），落盘并计算文件指纹。"""
-    _source_or_404(db, source_id)
+    rec = _source_or_404(db, source_id)
+    _assert_owner(rec, user)
     tpl = ContractTemplate(id=uuid.uuid4().hex, source_id=source_id, type=contract_type)
     db.add(tpl)
     for f in files:
@@ -316,11 +453,17 @@ async def upload_contracts(
 
 
 @router.post("/sources/{source_id}/penetra")
-def penetra(source_id: str, db: Session = Depends(get_db)):
+def penetra(
+    source_id: str,
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """对新货源之前的历史货源做六维相似度穿透。"""
-    _source_or_404(db, source_id)
-    results = matching.penetra(db, source_id)
-    rec = db.get(SourceRecord, source_id)
+    rec = _source_or_404(db, source_id)
+    _assert_readable(rec, user, scope)
+    owner = auth.get_owner_filter(user, scope)
+    results = matching.penetra(db, source_id, owner_id=owner)
     rec.scan_state = "done"
     db.commit()
     return results
@@ -338,15 +481,28 @@ async def import_chat(file: UploadFile = File(...)):
 
 
 @router.get("/risks")
-def list_risks(db: Session = Depends(get_db)):
+def list_risks(
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """空单/风险预警列表（R1/R2/R5/R6）。"""
-    return risk.compute_risks(db)
+    owner = auth.get_owner_filter(user, scope)
+    return risk.compute_risks(db, owner_id=owner)
 
 
 @router.get("/links")
-def list_links(db: Session = Depends(get_db)):
+def list_links(
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """已确认的关联关系（血缘连线用）。"""
+    owner = auth.get_owner_filter(user, scope)
     links = db.query(Link).filter(Link.status == "confirmed").all()
+    if owner:
+        om = _source_owner_map(db)
+        links = [l for l in links if om.get(l.source_a_id) == owner and om.get(l.source_b_id) == owner]
     result = []
     for l in links:
         dims = None
@@ -360,10 +516,19 @@ def list_links(db: Session = Depends(get_db)):
 
 
 @router.post("/links")
-def create_link(payload: LinkCreate, db: Session = Depends(get_db)):
+def create_link(
+    payload: LinkCreate,
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """确认一条关联关系（Penetra 候选 → 用户确认）。"""
-    _source_or_404(db, payload.source_a_id)
-    _source_or_404(db, payload.source_b_id)
+    a = _source_or_404(db, payload.source_a_id)
+    b = _source_or_404(db, payload.source_b_id)
+    owner = auth.get_owner_filter(user, scope)
+    if owner:
+        if a.owner_id != owner or b.owner_id != owner:
+            raise HTTPException(status_code=403, detail="只能关联本人名下的货源")
     link = Link(
         id=uuid.uuid4().hex,
         source_a_id=payload.source_a_id,
@@ -379,11 +544,21 @@ def create_link(payload: LinkCreate, db: Session = Depends(get_db)):
 
 
 @router.delete("/links/{link_id}")
-def delete_link(link_id: str, db: Session = Depends(get_db)):
+def delete_link(
+    link_id: str,
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
     """撤回一条已确认的关联关系。"""
     link = db.get(Link, link_id)
     if not link:
         raise HTTPException(status_code=404, detail="关联不存在")
+    owner = auth.get_owner_filter(user, scope)
+    if owner:
+        om = _source_owner_map(db)
+        if om.get(link.source_a_id) != owner or om.get(link.source_b_id) != owner:
+            raise HTTPException(status_code=403, detail="只能操作本人名下的关联")
     db.delete(link)
     db.commit()
     return {"ok": True}
@@ -393,8 +568,11 @@ def delete_link(link_id: str, db: Session = Depends(get_db)):
 async def finder(
     query: str = Form(default=""),
     image: Optional[UploadFile] = File(default=None),
+    scope: str = "self",
     db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
 ):
     """全局反查：一张图 / 公司名 / 参数 → 历史货源匹配度排序。"""
     image_bytes = await image.read() if image else None
-    return matching.finder(db, query_text=query, image_bytes=image_bytes)
+    owner = auth.get_owner_filter(user, scope)
+    return matching.finder(db, query_text=query, image_bytes=image_bytes, owner_id=owner)

@@ -145,3 +145,33 @@ textarea { font-family: var(--sans); line-height: 1.6; }
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-thumb { background: #1c2735; border-radius: 6px; }
 ::-webkit-scrollbar-thumb:hover { background: #243247; }
+
+/* ---------- 数据范围切换（admin） ---------- */
+.scope-toggle { display: flex; border: 1px solid var(--hairline); border-radius: 8px; overflow: hidden; background: var(--surface); flex: none; }
+.scope-toggle button { border: none; border-radius: 0; padding: 5px 12px; font-size: 12px; background: transparent; }
+.scope-toggle button.scope-on { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #eafaf6; font-weight: 600; }
+
+/* ---------- 移动端自适应 ---------- */
+@media (max-width: 768px) {
+  .topbar { flex-wrap: wrap; height: auto; min-height: 50px; padding: 8px 10px; gap: 6px; }
+  .topbar .spacer { display: none; }
+  .topbar .live { display: none; }
+  .topbar .brand { font-size: 14px; }
+  .topbar input[type="text"] { width: 100% !important; order: 20; }
+
+  .layout { flex-direction: column; height: auto; }
+  .sidebar { width: 100%; flex: none; border-right: none; border-bottom: 1px solid var(--hairline); padding: 8px 12px; }
+  .main { height: 56vh; }
+
+  .drawer { width: 100%; height: 74%; top: auto; bottom: 0; border-left: none; border-top: 1px solid var(--hairline); border-top-left-radius: 14px; border-top-right-radius: 14px; }
+
+  .overlay { align-items: flex-end; }
+  .panel { width: 100% !important; max-width: 100vw; max-height: 94vh; padding: 16px; border-radius: 14px 14px 0 0; }
+
+  .field-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .field-row label { width: auto; text-align: left; }
+  .field-row .val { width: 100%; }
+
+  button { min-height: 38px; }
+  input[type="text"], input[type="password"], textarea, select { font-size: 16px; }
+}

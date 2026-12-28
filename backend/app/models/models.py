@@ -40,7 +40,9 @@ class SourceRecord(Base):
     status = mapped_column(String(16), nullable=False, default="未知")  # 已交易/暂停交易/放货中/未知
     cluster_id = mapped_column(String(36), nullable=True)
     scan_state = mapped_column(String(16), nullable=False, default="pending")  # pending/done
+    owner_id = mapped_column(String(36), ForeignKey("user.id"), nullable=True)  # 归属账户（数据隔离）
 
+    owner = relationship("User", foreign_keys=[owner_id])
     config_sheets = relationship("ConfigSheet", back_populates="source", cascade="all, delete-orphan")
     contracts = relationship("ContractTemplate", back_populates="source", cascade="all, delete-orphan")
     raw_materials = relationship("RawMaterial", back_populates="source", cascade="all, delete-orphan")

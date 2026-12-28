@@ -13,13 +13,19 @@ export function getToken() {
   return token
 }
 
+// ---------- scope 管理（数据隔离：self=只看自己 / all=admin 全平台）----------
+let scope: 'self' | 'all' = 'self'
+export function setScope(s: 'self' | 'all') { scope = s }
+export function getScope() { return scope }
+
 async function apiFetch(url: string, opts: RequestInit = {}) {
   const headers = new Headers(opts.headers)
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (opts.body && !(opts.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  const r = await fetch(url, { ...opts, headers })
+  const sep = url.includes('?') ? '&' : '?'
+  const r = await fetch(url + `${sep}scope=${scope}`, { ...opts, headers })
   if (r.status === 401) {
     setToken(null)
     window.dispatchEvent(new Event('sp-logout'))
@@ -47,7 +53,7 @@ export async function createSource(payload: Partial<SourceRecord>): Promise<Sour
   return r.json()
 }
 
-export async function updateSource(id: string, payload: Partial<SourceRecord>): Promise<SourceRecord> {
+export async function updateSource(id: string, payload: Partial<SourceRecord> & { note?: string }): Promise<SourceRecord> {
   const r = await apiFetch(`/api/sources/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
   return r.json()
 }
@@ -155,6 +161,7 @@ export interface RiskInfo {
   type: string
   reason: string
   severity: string
+  owner_name?: string | null
 }
 
 export async function getRisks(): Promise<RiskInfo[]> {
@@ -203,7 +210,7 @@ export async function login(username: string, password: string): Promise<UserInf
   if (!r.ok) throw new Error((await r.json()).detail ?? '登录失败')
   const d = await r.json()
   setToken(d.token)
-  return { id: '', username: d.username, role: d.role, phone: d.phone }
+  return { id: d.id, username: d.username, role: d.role, phone: d.phone }
 }
 
 export async function logout(): Promise<void> {
