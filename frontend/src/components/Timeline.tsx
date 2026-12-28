@@ -68,6 +68,13 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
 
   const dragRef = useRef<{ startX: number; startDomain: [Date, Date] } | null>(null)
   const movedRef = useRef(false)
+  const touchRef = useRef<{ mode: 'pan' | 'pinch'; startX: number; startDomain: [Date, Date]; startDist: number } | null>(null)
+  const sizeRef = useRef(size)
+  const domainRef = useRef(domain)
+  const fullExtentRef = useRef(fullExtent)
+  useEffect(() => { sizeRef.current = size }, [size])
+  useEffect(() => { domainRef.current = domain }, [domain])
+  useEffect(() => { fullExtentRef.current = fullExtent }, [fullExtent])
 
   // 初始视图：今天居中，前后 7 天（只设一次，不随数据变化重置）
   useEffect(() => {
@@ -105,23 +112,59 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
   }
   const onMouseUp = () => { dragRef.current = null }
 
-  const onTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length !== 1) return
-    dragRef.current = { startX: e.touches[0].clientX, startDomain: domain ?? fullExtent }
-    movedRef.current = false
-  }
-  const onTouchMove = (e: React.TouchEvent) => {
-    if (!dragRef.current || e.touches.length !== 1) return
-    if (Math.abs(e.touches[0].clientX - dragRef.current.startX) > 3) movedRef.current = true
-    const dx = e.touches[0].clientX - dragRef.current.startX
-    const span = dragRef.current.startDomain[1].getTime() - dragRef.current.startDomain[0].getTime()
-    const shift = (-dx / Math.max(1, size.w - 16)) * span
-    setDomain([
-      new Date(dragRef.current.startDomain[0].getTime() + shift),
-      new Date(dragRef.current.startDomain[1].getTime() + shift),
-    ])
-  }
-  const onTouchEnd = () => { dragRef.current = null }
+  // 移动端原生触摸手势：单指平移 + 双指缩放（原生监听保证 preventDefault 生效）
+  useEffect(() => {
+    const el = svgRef.current
+    if (!el) return
+    const start = (e: TouchEvent) => {
+      const d = domainRef.current ?? fullExtentRef.current
+      if (e.touches.length === 1) {
+        touchRef.current = { mode: 'pan', startX: e.touches[0].clientX, startDomain: d, startDist: 0 }
+        movedRef.current = false
+      } else if (e.touches.length === 2) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
+        touchRef.current = { mode: 'pinch', startX: 0, startDomain: d, startDist: dist }
+      }
+    }
+    const move = (e: TouchEvent) => {
+      const g = touchRef.current
+      if (!g) return
+      e.preventDefault()
+      const w = Math.max(1, sizeRef.current.w - 16)
+      const span = g.startDomain[1].getTime() - g.startDomain[0].getTime()
+      if (g.mode === 'pan' && e.touches.length === 1) {
+        const dx = e.touches[0].clientX - g.startX
+        if (Math.abs(dx) > 3) movedRef.current = true
+        const shift = (-dx / w) * span
+        setDomain([
+          new Date(g.startDomain[0].getTime() + shift),
+          new Date(g.startDomain[1].getTime() + shift),
+        ])
+      } else if (g.mode === 'pinch' && e.touches.length === 2 && g.startDist > 0) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
+        const ratio = g.startDist / dist
+        const newSpan = Math.max(86400000, Math.min(span * ratio, 3650 * 86400000))
+        const rect = el.getBoundingClientRect()
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left
+        const t = Math.max(0, Math.min(1, (midX - 8) / Math.max(1, sizeRef.current.w - 16)))
+        const center = g.startDomain[0].getTime() + t * span
+        setDomain([new Date(center - newSpan * t), new Date(center + newSpan * (1 - t))])
+      }
+    }
+    const end = (e: TouchEvent) => {
+      if (e.touches.length === 0) touchRef.current = null
+    }
+    el.addEventListener('touchstart', start, { passive: false })
+    el.addEventListener('touchmove', move, { passive: false })
+    el.addEventListener('touchend', end)
+    el.addEventListener('touchcancel', end)
+    return () => {
+      el.removeEventListener('touchstart', start)
+      el.removeEventListener('touchmove', move)
+      el.removeEventListener('touchend', end)
+      el.removeEventListener('touchcancel', end)
+    }
+  }, [])
 
   const zoomBy = (factor: number) => {
     const cur = domain ?? fullExtent
@@ -225,7 +268,7 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
 
   return (
     <div ref={containerRef} style={{ width: '100%', height: '100%', cursor: 'grab' }}>
-      <svg ref={svgRef} width={size.w} height={size.h} style={{ touchAction: 'none' }} onClick={(e) => { if (!movedRef.current) setSelectedDay(clickDate(e.clientX)) }} onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+      <svg ref={svgRef} width={size.w} height={size.h} style={{ touchAction: 'none' }} onClick={(e) => { if (!movedRef.current) setSelectedDay(clickDate(e.clientX)) }} onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
         <defs>
           <linearGradient id="densityGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.55" />

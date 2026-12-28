@@ -42,6 +42,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false)
   const [showUsers, setShowUsers] = useState(false)
   const [scope, setScope] = useState<'self' | 'all'>('self')
+  const [showFilters, setShowFilters] = useState(false)
+  const [showMore, setShowMore] = useState(false)
   const finderFileRef = useRef<HTMLInputElement>(null)
   const chatFileRef = useRef<HTMLInputElement>(null)
 
@@ -143,21 +145,31 @@ export default function App() {
       <div className="topbar">
         <span className="brand">SpotPenetra</span>
         <span className="spacer" />
-        <input
-          type="text"
-          placeholder="Finder：公司名 / 参数（如 B300 288GB 香港）"
-          style={{ width: 360 }}
-          value={finderQuery}
-          onChange={(e) => setFinderQuery(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && runFinder()}
-        />
-        <button onClick={() => runFinder()}>Finder</button>
         <input ref={finderFileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) runFinder(f); e.target.value = '' }} />
-        <button title="上传图片反查" onClick={() => finderFileRef.current?.click()}>📷 图查</button>
-        <button onClick={async () => setRisks(await getRisks())}>⚠ 风险</button>
         <input ref={chatFileRef} type="file" accept=".txt,.html,.csv,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setChatSources(await importChat(f)); e.target.value = '' }} />
-        <button onClick={() => chatFileRef.current?.click()}>导入聊天</button>
-        <button title="操作手册" onClick={() => window.open('/manual.html', '_blank')}>📖 手册</button>
+        <div className="tb-search">
+          <input
+            type="text"
+            placeholder="Finder：公司名 / 参数（如 B300 288GB 香港）"
+            value={finderQuery}
+            onChange={(e) => setFinderQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && runFinder()}
+          />
+          <button onClick={() => runFinder()}>Finder</button>
+          <button title="上传图片反查" onClick={() => finderFileRef.current?.click()}>📷 图查</button>
+        </div>
+        <button onClick={async () => setRisks(await getRisks())}>⚠ 风险</button>
+        <button className="filter-toggle" onClick={() => setShowFilters(v => !v)}>筛选</button>
+        <div className="more-wrap">
+          <button onClick={() => setShowMore(v => !v)}>更多 ▾</button>
+          {showMore && (
+            <div className="more-menu">
+              <button onClick={() => { setShowMore(false); chatFileRef.current?.click() }}>导入聊天</button>
+              <button onClick={() => { setShowMore(false); window.open('/manual.html', '_blank') }}>📖 手册</button>
+              {authUser.role === 'admin' && <button onClick={() => { setShowMore(false); setShowUsers(true) }}>用户管理</button>}
+            </div>
+          )}
+        </div>
         <span style={{ color: 'var(--text-mid)', fontSize: 12 }} className="mono">{authUser.username}</span>
         {authUser.role === 'admin' && (
           <div className="scope-toggle" title="数据范围">
@@ -165,15 +177,18 @@ export default function App() {
             <button className={scope === 'all' ? 'scope-on' : ''} onClick={() => changeScope('all')}>全部</button>
           </div>
         )}
-        {authUser.role === 'admin' && <button onClick={() => setShowUsers(true)}>用户管理</button>}
         <button onClick={async () => { await logout(); setAuthUser(null) }}>退出</button>
         <span className="live">LIVE ●</span>
         <button className="primary" onClick={() => setShowForm(true)}>+ 新货源</button>
       </div>
 
       <div className="layout">
-        <aside className="sidebar">
-          <div style={{ fontSize: 11, color: 'var(--text-low)', letterSpacing: '.08em', marginBottom: 12 }}>筛选器</div>
+        {showFilters && <div className="sidebar-backdrop" onClick={() => setShowFilters(false)} />}
+        <aside className={`sidebar ${showFilters ? 'open' : ''}`}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-low)', letterSpacing: '.08em' }}>筛选器</div>
+            <button className="sidebar-close" onClick={() => setShowFilters(false)}>×</button>
+          </div>
 
           <div style={{ marginBottom: 12 }}>
             <div style={{ fontSize: 11, color: 'var(--text-mid)', marginBottom: 4 }}>型号类型</div>
