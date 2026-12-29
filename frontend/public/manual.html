@@ -56,7 +56,7 @@
   <a href="#users">⑧ 用户管理</a>
   <a href="#finder">⑨ Finder 反查</a>
   <a href="#chat">⑩ 聊天记录导入</a>
-  <a href="#scope">⑪ 数据范围与账户隔离</a>
+  <a href="#scope">⑪ 账户与数据</a>
   <a href="#mobile">⑫ 移动端使用</a>
 </nav>
 
@@ -83,7 +83,7 @@
       <li><b>缩放 / 平移</b>：<span class="kbd">滚轮</span> 缩放，<span class="kbd">拖拽</span> 平移；底部 mini-map 点按定位，右上角「重置视图」回到全览。</li>
       <li><b>筛选</b>：左侧按「型号类型 / 状态 / 货主关键词」过滤。</li>
       <li><b>高亮</b>：点时间轴空白处框出当天；点单个货源只亮它自己。</li>
-      <li><b>节点标识</b>：左侧色条=状态，左上角红/黄点=风险，右上角圆点=血缘簇颜色（全局视图下另有彩色圆点标注货源来源）。</li>
+      <li><b>节点标识</b>：左侧色条=状态，左上角红/黄点=风险，右上角圆点=血缘簇颜色。</li>
     </ul>
     <p class="note" style="border-left-color:#2dd4bf;background:rgba(45,212,191,.07);color:#7dd3c0">📱 移动端：单指拖动平移、双指捏合缩放、点「筛选」滑出抽屉，详见 ⑫。</p>
     <figure class="shot"><img src="/manual/02-timeline.png" alt="时间轴主页"><figcaption>时间轴主页：主子层级 + 血缘连线 + 成交量密度带</figcaption></figure>
@@ -165,17 +165,10 @@
     <div class="step"><span class="n">3</span><div>核对识别结果 → 点「<b>全部入库</b>」。</div></div>
   </section>
 
-  <!-- 数据范围 -->
+  <!-- 账户与数据 -->
   <section id="scope">
-    <h2>⑪ 数据范围与账户隔离</h2>
-    <p>系统支持<b>多账户协作</b>，各账户的数据<b>相互独立</b>：默认只展示自己录入的货源，各看各的、互不干扰。</p>
-    <ul>
-      <li><b>数据范围切换（管理员）</b>：顶栏「我的 / 全部」开关——「我的」只看本人录入；「全部」进入<b>全局视图</b>，便于管理员做全量穿透、风控与货源还原。</li>
-      <li><b>全局视图</b>：Penetra 穿透 / Finder 反查 / 图查 / 血缘树 / 风险预警均覆盖全平台数据。</li>
-      <li><b>来源标识</b>：全局视图下，各货源标注录入账户（时间轴彩色圆点 + 详情抽屉「录入账户」+ 结果里的 👤 账户名），来源一目了然。</li>
-    </ul>
-    <div class="note">📌 全局视图主要用于「查看与穿透分析」，货源数据的编辑 / 删除仍以录入账户本人为准。</div>
-    <figure class="shot"><img src="/manual/09-scope.png" alt="数据范围切换"><figcaption>admin 数据范围切换「我的 / 全部」</figcaption></figure>
+    <h2>⑪ 账户与数据</h2>
+    <p>每个账户的数据<b>相互独立</b>：登录后只显示你自己录入的货源，各账户之间互不可见；你只能编辑 / 删除自己名下的货源。</p>
   </section>
 
   <!-- 移动端 -->

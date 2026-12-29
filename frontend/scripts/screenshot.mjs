@@ -89,14 +89,7 @@ await page.screenshot({ path: `${OUT}/08-users.png` })
 await clickText(page, '关闭')
 await wait(600)
 
-// 9. 数据范围切换（admin 我的/全部）
-await clickText(page, '全部')
-await wait(1500)
-await page.screenshot({ path: `${OUT}/09-scope.png` })
-await clickText(page, '我的')
-await wait(800)
-
-// 10. 移动端主页
+// 9. 移动端主页
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 })
 await page.reload({ waitUntil: 'networkidle0' })
 await wait(2200)
