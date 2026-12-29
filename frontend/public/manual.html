@@ -56,6 +56,8 @@
   <a href="#users">⑧ 用户管理</a>
   <a href="#finder">⑨ Finder 反查</a>
   <a href="#chat">⑩ 聊天记录导入</a>
+  <a href="#scope">⑪ 数据范围与账户隔离</a>
+  <a href="#mobile">⑫ 移动端使用</a>
 </nav>
 
 <main>
@@ -81,8 +83,9 @@
       <li><b>缩放 / 平移</b>：<span class="kbd">滚轮</span> 缩放，<span class="kbd">拖拽</span> 平移；底部 mini-map 点按定位，右上角「重置视图」回到全览。</li>
       <li><b>筛选</b>：左侧按「型号类型 / 状态 / 货主关键词」过滤。</li>
       <li><b>高亮</b>：点时间轴空白处框出当天；点单个货源只亮它自己。</li>
-      <li><b>节点标识</b>：左侧色条=状态，左上角红/黄点=风险，右上角圆点=血缘簇颜色。</li>
+      <li><b>节点标识</b>：左侧色条=状态，左上角红/黄点=风险，右上角圆点=血缘簇颜色（「全部」视图下他人货源另有彩色归属点）。</li>
     </ul>
+    <p class="note" style="border-left-color:#2dd4bf;background:rgba(45,212,191,.07);color:#7dd3c0">📱 移动端：单指拖动平移、双指捏合缩放、点「筛选」滑出抽屉，详见 ⑫。</p>
     <figure class="shot"><img src="/manual/02-timeline.png" alt="时间轴主页"><figcaption>时间轴主页：主子层级 + 血缘连线 + 成交量密度带</figcaption></figure>
   </section>
 
@@ -142,7 +145,7 @@
   <!-- 用户管理 -->
   <section id="users">
     <h2>⑧ 用户管理（管理员）</h2>
-    <p>管理员登录后，顶栏有「<b>用户管理</b>」按钮，可查看所有注册用户并对「待审批」用户「<b>通过</b>」或「<b>拒绝</b>」。</p>
+    <p>管理员登录后，点顶栏「<b>更多 ▾</b>」→「<b>用户管理</b>」，可查看所有注册用户并对「待审批」用户「<b>通过</b>」或「<b>拒绝</b>」。</p>
     <figure class="shot"><img src="/manual/08-users.png" alt="用户管理"><figcaption>用户管理：审批新注册用户</figcaption></figure>
   </section>
 
@@ -158,8 +161,35 @@
   <section id="chat">
     <h2>⑩ 聊天记录批量导入</h2>
     <div class="step"><span class="n">1</span><div>用第三方工具（微信 PC 端 WeChatExporter / 安卓「留痕」）把聊天记录导出为 <b>TXT / HTML</b> 格式。</div></div>
-    <div class="step"><span class="n">2</span><div>顶栏点「<b>导入聊天</b>」→ 上传文件 → 系统自动识别出所有货源报价（忽略闲聊、提取时间）。</div></div>
+    <div class="step"><span class="n">2</span><div>顶栏点「<b>更多 ▾</b>」→「<b>导入聊天</b>」→ 上传文件 → 系统自动识别出所有货源报价（忽略闲聊、提取时间）。</div></div>
     <div class="step"><span class="n">3</span><div>核对识别结果 → 点「<b>全部入库</b>」。</div></div>
+  </section>
+
+  <!-- 数据范围 -->
+  <section id="scope">
+    <h2>⑪ 数据范围与账户隔离</h2>
+    <p>每个账户的数据<b>相互隔离</b>：登录后只能看到自己录入的货源，普通用户没有切换入口。</p>
+    <ul>
+      <li><b>管理员专属「我的 / 全部」切换</b>：顶栏数据范围开关，「我的」只看自己录入的货源，「全部」查看全平台所有账户的货源。</li>
+      <li><b>跨账户分析</b>：切到「全部」后，Penetra 穿透 / Finder 反查 / 图查 / 血缘树 / 风险预警都会覆盖所有账户的货源。</li>
+      <li><b>归属标识</b>：「全部」视图下，他人货源在时间轴上有彩色圆点、详情抽屉有「录入账户」，穿透 / 风险 / 血缘结果里也带 👤 账户名。</li>
+    </ul>
+    <div class="note">⚠️ 权限：管理员对他人货源<b>只能看、不能改</b>——编辑 / 删除仅限自己名下的货源。</div>
+    <figure class="shot"><img src="/manual/09-scope.png" alt="数据范围切换"><figcaption>admin 数据范围切换「我的 / 全部」</figcaption></figure>
+  </section>
+
+  <!-- 移动端 -->
+  <section id="mobile">
+    <h2>⑫ 移动端使用</h2>
+    <p>手机浏览器打开系统会自动切换移动端布局，无需单独安装。</p>
+    <ul>
+      <li><b>时间轴手势</b>：<b>单指左右拖动</b>平移，<b>双指捏合</b>缩放，右上角「重置视图」回全览。</li>
+      <li><b>筛选</b>：点顶栏「筛选」从左侧滑出抽屉。</li>
+      <li><b>顶栏</b>：不常用功能（导入聊天 / 手册 / 用户管理）收进「更多 ▾」。</li>
+      <li><b>详情抽屉</b>：从底部滑出。</li>
+    </ul>
+    <figure class="shot"><img src="/manual/10-mobile.png" alt="移动端时间轴"><figcaption>移动端时间轴</figcaption></figure>
+    <figure class="shot"><img src="/manual/11-mobile-filters.png" alt="移动端筛选抽屉"><figcaption>移动端筛选抽屉</figcaption></figure>
   </section>
 
   <p style="color:var(--text-low);font-size:12px;border-top:1px solid var(--hairline);padding-top:16px;margin-top:40px">SpotPenetra 操作手册 · 本机运行 · 数据本地存储</p>

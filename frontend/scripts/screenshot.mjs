@@ -80,10 +80,32 @@ await page.screenshot({ path: `${OUT}/07-risks.png` })
 await clickText(page, '关闭')
 await wait(600)
 
-// 8. 用户管理
+// 8. 用户管理（在「更多」菜单里）
+await clickText(page, '更多')
+await wait(500)
 await clickText(page, '用户管理')
 await wait(1200)
 await page.screenshot({ path: `${OUT}/08-users.png` })
+await clickText(page, '关闭')
+await wait(600)
+
+// 9. 数据范围切换（admin 我的/全部）
+await clickText(page, '全部')
+await wait(1500)
+await page.screenshot({ path: `${OUT}/09-scope.png` })
+await clickText(page, '我的')
+await wait(800)
+
+// 10. 移动端主页
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 })
+await page.reload({ waitUntil: 'networkidle0' })
+await wait(2200)
+await page.screenshot({ path: `${OUT}/10-mobile.png` })
+
+// 11. 移动端筛选抽屉
+await clickText(page, '筛选')
+await wait(800)
+await page.screenshot({ path: `${OUT}/11-mobile-filters.png` })
 
 await browser.close()
 console.log('截图完成')
