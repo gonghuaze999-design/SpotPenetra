@@ -160,7 +160,7 @@ class User(Base):
     password_hash = mapped_column(String(160), nullable=False)
     phone = mapped_column(String(32), nullable=True)
     role = mapped_column(String(16), nullable=False, default="user")  # admin / user
-    status = mapped_column(String(16), nullable=False, default="pending")  # pending / approved / rejected
+    status = mapped_column(String(16), nullable=False, default="approved")  # approved / disabled
     created_at = mapped_column(DateTime, default=utcnow)
 
 

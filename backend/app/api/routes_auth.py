@@ -1,4 +1,6 @@
 """认证路由：注册 / 登录 / 当前用户 / 用户管理（管理员）。"""
+import re
+
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -29,15 +31,15 @@ def register(body: RegisterBody, db: Session = Depends(get_db)):
         raise HTTPException(400, "用户名至少 3 位")
     if len(body.password) < 6:
         raise HTTPException(400, "密码至少 6 位")
-    if not phone:
-        raise HTTPException(400, "手机号必填")
+    if not re.fullmatch(r"\d{11}", phone):
+        raise HTTPException(400, "手机号须为 11 位数字")
     if db.query(User).filter(User.username == username).first():
         raise HTTPException(400, "用户名已存在")
     user = User(username=username, password_hash=auth.hash_password(body.password),
-                phone=phone, role="user", status="pending")
+                phone=phone, role="user", status="approved")
     db.add(user)
     db.commit()
-    return {"ok": True, "message": "注册成功，等待管理员审批"}
+    return {"ok": True, "message": "注册成功"}
 
 
 @router.post("/login")
@@ -45,10 +47,8 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == body.username.strip()).first()
     if not user or not auth.verify_password(body.password, user.password_hash):
         raise HTTPException(401, "用户名或密码错误")
-    if user.status == "pending":
-        raise HTTPException(403, "账户待审批，请联系管理员")
-    if user.status == "rejected":
-        raise HTTPException(403, "账户已被拒绝")
+    if user.status != "approved":
+        raise HTTPException(403, "账户已停用，请联系管理员")
     token = auth.create_session(db, user.id)
     return {"token": token, "id": user.id, "username": user.username, "role": user.role, "phone": user.phone}
 
@@ -75,8 +75,8 @@ def list_users(admin: User = Depends(auth.get_admin_user), db: Session = Depends
              "status": u.status, "created_at": u.created_at.isoformat()} for u in users]
 
 
-@router.post("/users/{user_id}/approve")
-def approve_user(user_id: str, admin: User = Depends(auth.get_admin_user), db: Session = Depends(get_db)):
+@router.post("/users/{user_id}/enable")
+def enable_user(user_id: str, admin: User = Depends(auth.get_admin_user), db: Session = Depends(get_db)):
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(404, "用户不存在")
@@ -85,11 +85,13 @@ def approve_user(user_id: str, admin: User = Depends(auth.get_admin_user), db: S
     return {"ok": True}
 
 
-@router.post("/users/{user_id}/reject")
-def reject_user(user_id: str, admin: User = Depends(auth.get_admin_user), db: Session = Depends(get_db)):
+@router.post("/users/{user_id}/disable")
+def disable_user(user_id: str, admin: User = Depends(auth.get_admin_user), db: Session = Depends(get_db)):
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(404, "用户不存在")
-    user.status = "rejected"
+    if user.role == "admin":
+        raise HTTPException(400, "不能停用管理员账户")
+    user.status = "disabled"
     db.commit()
     return {"ok": True}

@@ -16,8 +16,12 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: UserInfo) => vo
       if (mode === 'login') {
         onAuthed(await login(username, password))
       } else {
+        if (!/^\d{11}$/.test(phone.trim())) {
+          setErr('手机号须为 11 位数字')
+          return
+        }
         await register(username, password, phone)
-        setMsg('注册成功，等待管理员审批后即可登录')
+        setMsg('注册成功，请登录')
         setMode('login')
       }
     } catch (e: any) {

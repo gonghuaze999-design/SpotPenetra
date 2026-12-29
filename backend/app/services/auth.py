@@ -44,7 +44,7 @@ def get_current_user(authorization: str = Header(default=""), db: Session = Depe
         raise HTTPException(401, "登录已过期")
     user = db.get(User, sess.user_id)
     if not user or user.status != "approved":
-        raise HTTPException(401, "账户未激活")
+        raise HTTPException(401, "账户已停用，请联系管理员")
     return user
 
 

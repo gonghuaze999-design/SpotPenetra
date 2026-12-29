@@ -229,10 +229,10 @@ export async function listUsers(): Promise<UserInfo[]> {
   return r.json()
 }
 
-export async function approveUser(id: string): Promise<void> {
-  await apiFetch(`/api/auth/users/${id}/approve`, { method: 'POST' })
+export async function enableUser(id: string): Promise<void> {
+  await apiFetch(`/api/auth/users/${id}/enable`, { method: 'POST' })
 }
 
-export async function rejectUser(id: string): Promise<void> {
-  await apiFetch(`/api/auth/users/${id}/reject`, { method: 'POST' })
+export async function disableUser(id: string): Promise<void> {
+  await apiFetch(`/api/auth/users/${id}/disable`, { method: 'POST' })
 }
