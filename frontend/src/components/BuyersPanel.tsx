@@ -136,8 +136,9 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
       if (licenseFile) {
         await uploadBuyerAttachments(b.id, 'license', [licenseFile]).catch(() => {})
       }
-      await refresh()
-      setViewing(b); setMode('detail')
+      const freshList = await refresh()
+      const fresh = freshList.find((x) => x.id === b.id)
+      setViewing(fresh ?? b); setMode('detail')
     } catch (e: any) {
       setErr(e.message ?? '保存失败')
     } finally {
