@@ -29,6 +29,88 @@ export interface SourceRecord {
   scan_state: string
   owner_id?: string | null
   owner_name?: string | null
+  follow_expires?: string | null
+}
+
+// ---------- 二期：买家 / 标签 / 跟单 ----------
+export interface BuyerTag {
+  id: string
+  name: string
+}
+
+export interface BuyerAttachment {
+  id: string
+  kind: string
+  name: string
+  mime?: string
+}
+
+export interface Buyer {
+  id: string
+  owner_id: string
+  name: string
+  entity_name?: string | null
+  credit_code?: string | null
+  reg_capital?: string | null
+  reg_date?: string | null
+  address?: string | null
+  legal_rep?: string | null
+  contact_name?: string | null
+  contact_wechat?: string | null
+  contact_role?: string | null
+  contact_phone?: string | null
+  remark?: string | null
+  tags: BuyerTag[]
+  attachments: BuyerAttachment[]
+  created_at: string
+  updated_at: string
+}
+
+export interface DealSourceSummary {
+  id: string
+  record_no: string
+  config_type?: string | null
+  config_params?: Record<string, unknown> | null
+  price?: number | null
+  currency?: string | null
+  quantity?: number | null
+  location?: string | null
+  status?: string | null
+  seller_entity?: string | null
+  owner_name?: string | null
+}
+
+export interface DealBuyerSummary {
+  id: string
+  name: string
+  entity_name?: string | null
+  contact_name?: string | null
+  contact_wechat?: string | null
+  contact_role?: string | null
+  tags: string[]
+}
+
+export interface DealLog {
+  id: string
+  content: string
+  created_at: string
+}
+
+export interface Deal {
+  id: string
+  owner_id: string
+  source_id: string
+  buyer_id: string
+  title?: string | null
+  status: string
+  expires_at: string
+  remark?: string | null
+  created_at: string
+  updated_at: string
+  completed_at?: string | null
+  source?: DealSourceSummary | null
+  buyer?: DealBuyerSummary | null
+  logs?: DealLog[]
 }
 
 export interface ParseResult {

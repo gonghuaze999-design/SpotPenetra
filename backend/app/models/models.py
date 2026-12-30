@@ -172,3 +172,88 @@ class AuthSession(Base):
     user_id = mapped_column(String(36), ForeignKey("user.id"), nullable=False)
     created_at = mapped_column(DateTime, default=utcnow)
     expires_at = mapped_column(DateTime, nullable=False)
+
+
+# ---------- 二期：买家管理 / 标签 / 跟单 ----------
+
+class Buyer(Base):
+    __tablename__ = "buyer"
+
+    id = mapped_column(String(36), primary_key=True, default=gen_id)
+    owner_id = mapped_column(String(36), ForeignKey("user.id"), nullable=False, index=True)
+    name = mapped_column(String(128), nullable=False)          # 缺省名称（主体名缩写）
+    entity_name = mapped_column(String(256), nullable=True)    # 主体名称
+    credit_code = mapped_column(String(64), nullable=True)     # 统一社会信用代码
+    reg_capital = mapped_column(String(64), nullable=True)     # 注册资本（字符串，避免精度问题）
+    reg_date = mapped_column(String(32), nullable=True)        # 注册时间
+    address = mapped_column(String(256), nullable=True)
+    legal_rep = mapped_column(String(128), nullable=True)      # 法定代表人
+    contact_name = mapped_column(String(128), nullable=True)
+    contact_wechat = mapped_column(String(128), nullable=True)
+    contact_role = mapped_column(String(16), nullable=True)    # buyer 买家 / middleman 中间人
+    contact_phone = mapped_column(String(32), nullable=True)
+    remark = mapped_column(Text, nullable=True)
+    created_at = mapped_column(DateTime, default=utcnow)
+    updated_at = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    attachments = relationship("BuyerAttachment", back_populates="buyer", cascade="all, delete-orphan")
+
+
+class BuyerAttachment(Base):
+    __tablename__ = "buyer_attachment"
+
+    id = mapped_column(String(36), primary_key=True, default=gen_id)
+    buyer_id = mapped_column(String(36), ForeignKey("buyer.id"), nullable=False, index=True)
+    kind = mapped_column(String(16), nullable=False)  # license/bank/video/intro
+    path = mapped_column(String(512), nullable=False)
+    mime = mapped_column(String(64), nullable=True)
+    created_at = mapped_column(DateTime, default=utcnow)
+
+    buyer = relationship("Buyer", back_populates="attachments")
+
+
+class BuyerTag(Base):
+    """买家标签库（按账户隔离，owner_id 归属）。"""
+    __tablename__ = "buyer_tag"
+
+    id = mapped_column(String(36), primary_key=True, default=gen_id)
+    owner_id = mapped_column(String(36), ForeignKey("user.id"), nullable=False, index=True)
+    name = mapped_column(String(64), nullable=False)
+    created_at = mapped_column(DateTime, default=utcnow)
+
+
+class BuyerTagLink(Base):
+    __tablename__ = "buyer_tag_link"
+
+    buyer_id = mapped_column(String(36), ForeignKey("buyer.id"), primary_key=True)
+    tag_id = mapped_column(String(36), ForeignKey("buyer_tag.id"), primary_key=True)
+
+
+class Deal(Base):
+    """跟单：把货源与买家匹配，形成一次有有效期的跟进动作。"""
+    __tablename__ = "deal"
+
+    id = mapped_column(String(36), primary_key=True, default=gen_id)
+    owner_id = mapped_column(String(36), ForeignKey("user.id"), nullable=False, index=True)
+    source_id = mapped_column(String(36), ForeignKey("source_record.id"), nullable=False)
+    buyer_id = mapped_column(String(36), ForeignKey("buyer.id"), nullable=False)
+    title = mapped_column(String(256), nullable=True)
+    status = mapped_column(String(16), nullable=False, default="active")  # active/won/paused/ended/lost
+    expires_at = mapped_column(DateTime, nullable=False)  # 跟单有效期（货源「重点跟进」据此判断）
+    remark = mapped_column(Text, nullable=True)
+    created_at = mapped_column(DateTime, default=utcnow)
+    updated_at = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    completed_at = mapped_column(DateTime, nullable=True)
+
+    logs = relationship("DealLog", back_populates="deal", cascade="all, delete-orphan")
+
+
+class DealLog(Base):
+    __tablename__ = "deal_log"
+
+    id = mapped_column(String(36), primary_key=True, default=gen_id)
+    deal_id = mapped_column(String(36), ForeignKey("deal.id"), nullable=False, index=True)
+    content = mapped_column(Text, nullable=False)
+    created_at = mapped_column(DateTime, default=utcnow)
+
+    deal = relationship("Deal", back_populates="logs")

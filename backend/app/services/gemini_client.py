@@ -259,3 +259,54 @@ def parse_chat(text: str) -> list:
     if isinstance(parsed, list):
         return [_normalize(item) for item in parsed if isinstance(item, dict)]
     return []
+
+
+# 营业执照识别 schema（二期买家管理）
+LICENSE_SCHEMA = types.Schema(
+    type="OBJECT",
+    properties={
+        "entity_name": types.Schema(type="STRING", description="企业主体名称"),
+        "credit_code": types.Schema(type="STRING", description="统一社会信用代码，18 位数字+字母"),
+        "reg_capital": types.Schema(type="STRING", description="注册资本，如「1000万元人民币」"),
+        "reg_date": types.Schema(type="STRING", description="成立/注册日期，YYYY-MM-DD"),
+        "address": types.Schema(type="STRING", description="注册地址/住所"),
+        "legal_rep": types.Schema(type="STRING", description="法定代表人姓名"),
+    },
+)
+
+LICENSE_PROMPT = """你是营业执照信息识别器。从图片中识别企业主体信息，按输出 schema 返回 JSON。
+口径：
+- 统一社会信用代码为 18 位（数字+大写字母），注意区分 0/O、1/I、2/Z。
+- 识别不清或图中没有的字段，返回空字符串 ""，不要瞎编。
+- 日期统一为 YYYY-MM-DD 格式，无法判断则留空。
+"""
+
+
+def parse_license(images: List[tuple[bytes, str]]) -> dict:
+    """识别营业执照，返回 {entity_name, credit_code, reg_capital, reg_date, address, legal_rep}。"""
+    client = get_client()
+    parts = [types.Part.from_bytes(data=data, mime_type=mime_type) for data, mime_type in images]
+    response = client.models.generate_content(
+        model=config.GEMINI_MODEL,
+        contents=types.Content(parts=parts),
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=LICENSE_SCHEMA,
+            temperature=0.0,
+        ),
+    )
+    raw = (response.text or "").strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`")
+        if raw.lower().startswith("json"):
+            raw = raw[4:]
+        raw = raw.strip()
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return {"parse_error": True, "raw": raw}
+    if not isinstance(parsed, dict):
+        return {"parse_error": True, "raw": raw}
+    for key in ("entity_name", "credit_code", "reg_capital", "reg_date", "address", "legal_rep"):
+        parsed.setdefault(key, "")
+    return parsed

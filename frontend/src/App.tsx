@@ -13,6 +13,8 @@ import ChatImportPanel from './components/ChatImportPanel'
 import FileViewer from './components/FileViewer'
 import AuthScreen from './components/AuthScreen'
 import UsersPanel from './components/UsersPanel'
+import BuyersPanel from './components/BuyersPanel'
+import DealPanel from './components/DealPanel'
 
 function ConfigLine({ cp }: { cp: SourceRecord['config_params'] }) {
   if (!cp) return null
@@ -41,6 +43,8 @@ export default function App() {
   const [authUser, setAuthUser] = useState<UserInfo | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [showUsers, setShowUsers] = useState(false)
+  const [showBuyers, setShowBuyers] = useState(false)
+  const [showDeals, setShowDeals] = useState(false)
   const [scope, setScope] = useState<'self' | 'all'>('self')
   const [showFilters, setShowFilters] = useState(false)
   const [showMore, setShowMore] = useState(false)
@@ -158,6 +162,8 @@ export default function App() {
           <button onClick={() => runFinder()}>Finder</button>
           <button title="上传图片反查" onClick={() => finderFileRef.current?.click()}>📷 图查</button>
         </div>
+        <button onClick={() => setShowBuyers(true)}>👥 买家</button>
+        <button onClick={() => setShowDeals(true)}>📋 跟单</button>
         <button onClick={async () => setRisks(await getRisks())}>⚠ 风险</button>
         <button className="filter-toggle" onClick={() => setShowFilters(v => !v)}>筛选</button>
         <div className="more-wrap">
@@ -338,6 +344,8 @@ export default function App() {
       {chatSources && <ChatImportPanel sources={chatSources} onDone={refresh} onClose={() => setChatSources(null)} />}
       {viewFile && <FileViewer fileId={viewFile.id} name={viewFile.name} onClose={() => setViewFile(null)} />}
       {showUsers && <UsersPanel onClose={() => setShowUsers(false)} />}
+      {showBuyers && <BuyersPanel onClose={() => setShowBuyers(false)} />}
+      {showDeals && <DealPanel onClose={() => setShowDeals(false)} sources={sources} onChanged={refresh} />}
     </>
   )
 }

@@ -331,12 +331,17 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
                 const sc = STATUS_COLOR[s.status] ?? '#64748b'
                 const isSel = selectedId === s.id || selectedDay === d
                 const riskSev = risks?.[s.id]
+                const followTs = s.follow_expires ? new Date(s.follow_expires).getTime() : null
+                const followOver = followTs != null && followTs < Date.now()
+                const followColor = followOver ? '#f87171' : '#fbbf24'
+                const cardStroke = isSel ? '#2dd4bf' : followTs != null ? followColor : '#1d2a3a'
                 return (
                   <g key={s.id} onClick={(e) => { e.stopPropagation(); setSelectedDay(null); onSelect(s.id) }} style={{ cursor: 'pointer' }}>
                     {clusters.nodeColor[s.id] && <circle cx={cx + w / 2 - 6} cy={cy - h / 2 - 2} r={3} fill={clusters.nodeColor[s.id]} opacity={0.9} />}
                     {riskSev && <circle cx={cx - w / 2 + 5} cy={cy - h / 2 + 5} r={3.5} fill={riskSev === 'high' ? '#f87171' : riskSev === 'medium' ? '#fbbf24' : '#64748b'} />}
                     {selfId && s.owner_id && s.owner_id !== selfId && <circle cx={cx + w / 2 - 5} cy={cy - h / 2 + 5} r={3.5} fill={ownerColor(s.owner_name)} />}
-                    <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={6} fill={isSel && primary ? '#13232a' : '#0e1622'} fillOpacity={0.94} stroke={isSel ? '#2dd4bf' : '#1d2a3a'} strokeWidth={1} />
+                    {followTs != null && <circle cx={cx} cy={cy - h / 2 - 4} r={3.5} fill={followColor} stroke="#0a0e14" strokeWidth={1} />}
+                    <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={6} fill={isSel && primary ? '#13232a' : '#0e1622'} fillOpacity={0.94} stroke={cardStroke} strokeWidth={followTs != null && !isSel ? 1.6 : 1} />
                     <rect x={cx - w / 2} y={cy - h / 2} width={3.5} height={h} rx={1.75} fill={sc} />
                     <rect x={cx - w / 2 + 3.5} y={cy - h / 2} width={w - 3.5} height={h} rx={4} fill={sc} opacity={primary ? 0.07 : 0.04} />
                     <text x={cx - w / 2 + 10} y={cy + (primary ? 4.5 : 4)} fill={primary ? '#eef3f8' : '#c4cedb'} fontSize={fontSize} fontWeight={primary ? 600 : 400} fontFamily="JetBrains Mono, monospace">{labelOf(s)}</text>
@@ -368,6 +373,14 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
             {name}
           </span>
         ))}
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-mid)' }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#fbbf24', boxShadow: '0 0 6px #fbbf2466' }} />
+          跟进中
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-mid)' }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#f87171', boxShadow: '0 0 6px #f8717166' }} />
+          已过期
+        </span>
       </div>
 
       {/* 重置视图 */}

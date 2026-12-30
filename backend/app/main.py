@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import models  # noqa: F401  注册模型到 Base.metadata
 from .api.routes import router
 from .api.routes_auth import router as auth_router
+from .api.routes_buyer import router as buyer_router
+from .api.routes_deal import router as deal_router
 from .core.database import Base, SessionLocal, engine
 from .services import auth
 
@@ -48,6 +50,8 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(router, prefix="/api")
+app.include_router(buyer_router, prefix="/api")
+app.include_router(deal_router, prefix="/api")
 
 
 @app.get("/api/health")

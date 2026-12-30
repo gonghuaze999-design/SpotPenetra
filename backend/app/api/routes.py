@@ -25,6 +25,7 @@ from ..models import (
 )
 from ..schemas.schemas import LinkCreate, ParseOut, SourceCreate, SourceOut, SourceUpdate
 from ..services import auth, clip, contract_text, gemini_client, images, matching, risk
+from .routes_deal import active_deal_map
 
 router = APIRouter(dependencies=[Depends(auth.get_current_user)])
 
@@ -72,7 +73,7 @@ def _mime_of(filename: str) -> str:
     return "image/png"
 
 
-def _source_out(rec: SourceRecord, db: Session) -> dict:
+def _source_out(rec: SourceRecord, db: Session, follow_map: Optional[dict] = None) -> dict:
     """ORM 货源 → 响应 dict（附 owner_name，避免懒加载/会话关闭问题）。"""
     owner = db.get(User, rec.owner_id) if rec.owner_id else None
     return {
@@ -96,6 +97,7 @@ def _source_out(rec: SourceRecord, db: Session) -> dict:
         "scan_state": rec.scan_state,
         "owner_id": rec.owner_id,
         "owner_name": owner.username if owner else None,
+        "follow_expires": follow_map.get(rec.id) if follow_map else None,
     }
 
 
@@ -179,7 +181,8 @@ def list_sources(
         q = q.filter(SourceRecord.event_time <= datetime.fromisoformat(end))
     if status:
         q = q.filter(SourceRecord.status == status)
-    return [_source_out(r, db) for r in q.order_by(SourceRecord.event_time).all()]
+    follow_map = active_deal_map(db, owner)
+    return [_source_out(r, db, follow_map) for r in q.order_by(SourceRecord.event_time).all()]
 
 
 def _source_or_404(db: Session, source_id: str) -> SourceRecord:
@@ -198,7 +201,8 @@ def get_source(
 ):
     rec = _source_or_404(db, source_id)
     _assert_readable(rec, user, scope)
-    return _source_out(rec, db)
+    follow_map = active_deal_map(db, auth.get_owner_filter(user, scope))
+    return _source_out(rec, db, follow_map)
 
 
 @router.patch("/sources/{source_id}", response_model=SourceOut)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from pydantic import BaseModel, Field, field_serializer, field_validator
 
@@ -60,6 +60,7 @@ class SourceOut(BaseModel):
     scan_state: str
     owner_id: Optional[str] = None
     owner_name: Optional[str] = None
+    follow_expires: Optional[datetime] = None   # 重点跟进：活跃跟单的最早到期时间（无则 None）
 
     class Config:
         from_attributes = True
@@ -74,8 +75,10 @@ class SourceOut(BaseModel):
                 return None
         return v
 
-    @field_serializer("event_time", "created_at", "updated_at")
+    @field_serializer("event_time", "created_at", "updated_at", "follow_expires")
     def _serialize_dt(self, dt, _info):
+        if dt is None:
+            return None
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
         return dt.isoformat()
@@ -102,3 +105,52 @@ class ParseOut(BaseModel):
     status: Optional[str] = None
     fields_confidence: Optional[dict] = None
     raw: Optional[dict] = None
+
+
+# ---------- 二期：买家 / 跟单 ----------
+
+class BuyerCreate(BaseModel):
+    name: str
+    entity_name: Optional[str] = None
+    credit_code: Optional[str] = None
+    reg_capital: Optional[str] = None
+    reg_date: Optional[str] = None
+    address: Optional[str] = None
+    legal_rep: Optional[str] = None
+    contact_name: Optional[str] = None
+    contact_wechat: Optional[str] = None
+    contact_role: Optional[str] = None   # buyer 买家 / middleman 中间人
+    contact_phone: Optional[str] = None
+    remark: Optional[str] = None
+    tag_ids: Optional[List[str]] = None
+
+
+class BuyerUpdate(BaseModel):
+    name: Optional[str] = None
+    entity_name: Optional[str] = None
+    credit_code: Optional[str] = None
+    reg_capital: Optional[str] = None
+    reg_date: Optional[str] = None
+    address: Optional[str] = None
+    legal_rep: Optional[str] = None
+    contact_name: Optional[str] = None
+    contact_wechat: Optional[str] = None
+    contact_role: Optional[str] = None
+    contact_phone: Optional[str] = None
+    remark: Optional[str] = None
+    tag_ids: Optional[List[str]] = None
+
+
+class DealCreate(BaseModel):
+    source_id: str
+    buyer_id: str
+    title: Optional[str] = None
+    expires_in_days: Optional[int] = 7   # 有效期天数，默认 7
+    remark: Optional[str] = None
+
+
+class DealUpdate(BaseModel):
+    title: Optional[str] = None
+    status: Optional[str] = None
+    expires_in_days: Optional[int] = None  # 续期/改期：从现在起 N 天
+    remark: Optional[str] = None

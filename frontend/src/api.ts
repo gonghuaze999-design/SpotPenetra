@@ -1,4 +1,4 @@
-import type { MatchResult, ParseResult, SourceRecord } from './types'
+import type { Buyer, BuyerTag, Deal, MatchResult, ParseResult, SourceRecord } from './types'
 
 // ---------- token 管理 ----------
 let token: string | null = localStorage.getItem('sp_token')
@@ -235,4 +235,111 @@ export async function enableUser(id: string): Promise<void> {
 
 export async function disableUser(id: string): Promise<void> {
   await apiFetch(`/api/auth/users/${id}/disable`, { method: 'POST' })
+}
+
+// ---------- 二期：买家 / 标签 / 跟单 ----------
+
+export interface LicenseOcrResult {
+  entity_name?: string
+  credit_code?: string
+  reg_capital?: string
+  reg_date?: string
+  address?: string
+  legal_rep?: string
+  parse_error?: boolean
+}
+
+export async function licenseOcr(file: File): Promise<LicenseOcrResult> {
+  const fd = new FormData()
+  fd.append('file', file)
+  const r = await apiFetch('/api/buyers/license-ocr', { method: 'POST', body: fd })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? '识别失败')
+  return r.json()
+}
+
+export async function listBuyers(): Promise<Buyer[]> {
+  const r = await apiFetch('/api/buyers')
+  if (!r.ok) return []
+  return r.json()
+}
+
+export async function createBuyer(payload: Partial<Buyer> & { tag_ids?: string[] }): Promise<Buyer> {
+  const r = await apiFetch('/api/buyers', { method: 'POST', body: JSON.stringify(payload) })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? '创建失败')
+  return r.json()
+}
+
+export async function updateBuyer(id: string, payload: Partial<Buyer> & { tag_ids?: string[] }): Promise<Buyer> {
+  const r = await apiFetch(`/api/buyers/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? '更新失败')
+  return r.json()
+}
+
+export async function deleteBuyer(id: string): Promise<void> {
+  await apiFetch(`/api/buyers/${id}`, { method: 'DELETE' })
+}
+
+export async function uploadBuyerAttachments(id: string, kind: string, files: File[]): Promise<void> {
+  const fd = new FormData()
+  fd.append('kind', kind)
+  files.forEach((f) => fd.append('files', f))
+  await apiFetch(`/api/buyers/${id}/attachments`, { method: 'POST', body: fd })
+}
+
+export async function deleteBuyerAttachment(buyerId: string, attId: string): Promise<void> {
+  await apiFetch(`/api/buyers/${buyerId}/attachments/${attId}`, { method: 'DELETE' })
+}
+
+export async function getBuyerAttachmentBlob(buyerId: string, attId: string): Promise<Blob | null> {
+  const r = await apiFetch(`/api/buyers/${buyerId}/attachments/${attId}/content`)
+  if (!r.ok) return null
+  return r.blob()
+}
+
+export async function listBuyerTags(): Promise<BuyerTag[]> {
+  const r = await apiFetch('/api/buyer-tags')
+  if (!r.ok) return []
+  return r.json()
+}
+
+export async function createBuyerTag(name: string): Promise<BuyerTag> {
+  const fd = new FormData()
+  fd.append('name', name)
+  const r = await apiFetch('/api/buyer-tags', { method: 'POST', body: fd })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? '创建标签失败')
+  return r.json()
+}
+
+export async function listDeals(): Promise<Deal[]> {
+  const r = await apiFetch('/api/deals')
+  if (!r.ok) return []
+  return r.json()
+}
+
+export async function createDeal(payload: { source_id: string; buyer_id: string; expires_in_days?: number; title?: string; remark?: string }): Promise<Deal> {
+  const r = await apiFetch('/api/deals', { method: 'POST', body: JSON.stringify(payload) })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? '创建跟单失败')
+  return r.json()
+}
+
+export async function getDeal(id: string): Promise<Deal> {
+  const r = await apiFetch(`/api/deals/${id}`)
+  if (!r.ok) throw new Error('跟单不存在')
+  return r.json()
+}
+
+export async function updateDeal(id: string, payload: { status?: string; title?: string; remark?: string; expires_in_days?: number }): Promise<Deal> {
+  const r = await apiFetch(`/api/deals/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? '更新失败')
+  return r.json()
+}
+
+export async function deleteDeal(id: string): Promise<void> {
+  await apiFetch(`/api/deals/${id}`, { method: 'DELETE' })
+}
+
+export async function addDealLog(id: string, content: string): Promise<void> {
+  const fd = new FormData()
+  fd.append('content', content)
+  await apiFetch(`/api/deals/${id}/logs`, { method: 'POST', body: fd })
 }
