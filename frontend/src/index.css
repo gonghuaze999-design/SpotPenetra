@@ -160,8 +160,19 @@ textarea { font-family: var(--sans); line-height: 1.6; }
 .scope-toggle button.scope-on { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #eafaf6; font-weight: 600; }
 
 /* ---------- 顶栏搜索组 / 更多菜单 / 筛选抽屉 ---------- */
-.tb-search { display: flex; align-items: center; gap: 6px; }
+.tb-search { display: flex; align-items: center; gap: 6px; position: relative; }
 .tb-search input[type="text"] { width: 340px; }
+.search-dropdown {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 70;
+  min-width: 360px; width: 100%; max-width: 92vw;
+  background: var(--bg-2); border: 1px solid var(--hairline); border-radius: 10px;
+  max-height: 62vh; overflow: auto; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.55);
+}
+.search-dropdown button { text-align: left; border: none; background: transparent; padding: 8px 12px; width: 100%; font-size: 13px; min-height: auto; }
+.search-dropdown button:hover { background: var(--elevated); }
+.sd-head { font-size: 11px; color: var(--text-low); padding: 6px 12px 2px; letter-spacing: .06em; }
 .filter-toggle { display: none; }
 .more-wrap { position: relative; }
 .more-menu {

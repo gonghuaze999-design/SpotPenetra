@@ -32,7 +32,7 @@ const EMPTY: FormState = {
   address: '', legal_rep: '', contact_name: '', contact_wechat: '', contact_role: 'buyer', contact_phone: '', remark: '',
 }
 
-export default function BuyersPanel({ onClose }: { onClose: () => void }) {
+export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () => void; initialBuyerId?: string | null }) {
   const [mode, setMode] = useState<'list' | 'form' | 'detail'>('list')
   const [buyers, setBuyers] = useState<Buyer[]>([])
   const [tags, setTags] = useState<BuyerTag[]>([])
@@ -56,8 +56,16 @@ export default function BuyersPanel({ onClose }: { onClose: () => void }) {
   const refresh = async () => {
     const [bs, ts, ds] = await Promise.all([listBuyers(), listBuyerTags(), listDeals()])
     setBuyers(bs); setTags(ts); setDeals(ds)
+    return bs
   }
-  useEffect(() => { refresh() }, [])
+  useEffect(() => {
+    refresh().then((bs) => {
+      if (initialBuyerId) {
+        const b = bs.find((x) => x.id === initialBuyerId)
+        if (b) { setViewing(b); setMode('detail') }
+      }
+    })
+  }, [])
 
   const set = (k: keyof FormState, v: string) => setForm((f) => ({ ...f, [k]: v }))
 

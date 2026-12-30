@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listDeals, listLinks, listSources, logout, me, penetra, setScope as setApiScope } from './api'
-import type { ChatSource, ConfigSheetInfo, ContractInfo, RiskInfo, UserInfo } from './api'
-import type { Deal, MatchResult, SourceRecord } from './types'
+import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listDeals, listLinks, listSources, logout, me, penetra, searchAll, setScope as setApiScope } from './api'
+import type { ChatSource, ConfigSheetInfo, ContractInfo, RiskInfo, SearchResults, UserInfo } from './api'
+import type { Buyer, Deal, MatchResult, SourceRecord } from './types'
 import { CONFIG_TYPES, STATUSES, ownerColor } from './constants'
 import Timeline, { type LinkData } from './components/Timeline'
 import SourceForm from './components/SourceForm'
@@ -46,6 +46,10 @@ export default function App() {
   const [showUsers, setShowUsers] = useState(false)
   const [showBuyers, setShowBuyers] = useState(false)
   const [showDeals, setShowDeals] = useState(false)
+  const [searchResults, setSearchResults] = useState<SearchResults | null>(null)
+  const [showSearch, setShowSearch] = useState(false)
+  const [buyerFocusId, setBuyerFocusId] = useState<string | null>(null)
+  const [dealFocusId, setDealFocusId] = useState<string | null>(null)
   const [scope, setScope] = useState<'self' | 'all'>('self')
   const [showFilters, setShowFilters] = useState(false)
   const [showMore, setShowMore] = useState(false)
@@ -117,6 +121,17 @@ export default function App() {
     setMatches({ title: 'Finder · 全局反查', results: r, confirm: false })
   }
 
+  const runSearch = async () => {
+    if (!finderQuery.trim()) return
+    const r = await searchAll(finderQuery.trim())
+    setSearchResults(r)
+    setShowSearch(true)
+  }
+
+  const openSearchSource = (s: SourceRecord) => { setShowSearch(false); setFinderQuery(''); setSelected(s) }
+  const openSearchBuyer = (b: Buyer) => { setShowSearch(false); setFinderQuery(''); setBuyerFocusId(b.id); setShowBuyers(true) }
+  const openSearchDeal = (d: Deal) => { setShowSearch(false); setFinderQuery(''); setDealFocusId(d.id); setShowDeals(true) }
+
   const confirm = async (r: MatchResult, type: string) => {
     if (matches?.sourceId) {
       await createLink(matches.sourceId, r.candidate_id, type, r.overall)
@@ -158,14 +173,52 @@ export default function App() {
         <div className="tb-search">
           <input
             type="text"
-            placeholder="Finder：公司名 / 参数（如 B300 288GB 香港）"
+            placeholder="搜索：货源 / 买家 / 微信名 / 跟单"
             value={finderQuery}
             onChange={(e) => setFinderQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && runFinder()}
+            onKeyDown={(e) => { if (e.key === 'Enter') runSearch() }}
           />
-          <button onClick={() => runFinder()}>Finder</button>
+          <button onClick={runSearch}>搜索</button>
           <button title="上传图片反查" onClick={() => finderFileRef.current?.click()}>📷 图查</button>
           <button className="filter-toggle" onClick={() => setShowFilters(v => !v)}>筛选</button>
+
+          {showSearch && searchResults && (
+            <div className="search-dropdown">
+              {searchResults.sources.length === 0 && searchResults.buyers.length === 0 && searchResults.deals.length === 0 && (
+                <div className="muted" style={{ padding: 12, fontSize: 13 }}>无匹配结果</div>
+              )}
+              {searchResults.sources.length > 0 && (
+                <>
+                  <div className="sd-head">货源 · {searchResults.sources.length}</div>
+                  {searchResults.sources.map((s) => (
+                    <button key={s.id} onClick={() => openSearchSource(s)}>
+                      <span className="mono">{s.record_no}</span> · {s.config_type ?? ''} · {s.seller_entity ?? ''}
+                    </button>
+                  ))}
+                </>
+              )}
+              {searchResults.buyers.length > 0 && (
+                <>
+                  <div className="sd-head">买家 · {searchResults.buyers.length}</div>
+                  {searchResults.buyers.map((b) => (
+                    <button key={b.id} onClick={() => openSearchBuyer(b)}>
+                      {b.name}{b.entity_name ? ` · ${b.entity_name}` : ''}{b.contact_wechat ? ` · 微信 ${b.contact_wechat}` : ''}{b.contact_name ? ` · ${b.contact_name}` : ''}{b.contact_phone ? ` · 📱 ${b.contact_phone}` : ''}
+                    </button>
+                  ))}
+                </>
+              )}
+              {searchResults.deals.length > 0 && (
+                <>
+                  <div className="sd-head">跟单 · {searchResults.deals.length}</div>
+                  {searchResults.deals.map((d) => (
+                    <button key={d.id} onClick={() => openSearchDeal(d)}>
+                      <span className="mono">{d.source?.record_no ?? ''}</span> → {d.buyer?.name ?? ''} · {d.status === 'active' ? '进行中' : '已完结'}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
         </div>
         <button onClick={() => setShowBuyers(true)}>👥 买家</button>
         <button onClick={() => setShowDeals(true)}>📋 跟单</button>
@@ -357,8 +410,8 @@ export default function App() {
       {chatSources && <ChatImportPanel sources={chatSources} onDone={refresh} onClose={() => setChatSources(null)} />}
       {viewFile && <FileViewer fileId={viewFile.id} name={viewFile.name} onClose={() => setViewFile(null)} />}
       {showUsers && <UsersPanel onClose={() => setShowUsers(false)} />}
-      {showBuyers && <BuyersPanel onClose={() => setShowBuyers(false)} />}
-      {showDeals && <DealPanel onClose={() => setShowDeals(false)} sources={sources} onChanged={refresh} />}
+      {showBuyers && <BuyersPanel onClose={() => { setShowBuyers(false); setBuyerFocusId(null) }} initialBuyerId={buyerFocusId} />}
+      {showDeals && <DealPanel onClose={() => { setShowDeals(false); setDealFocusId(null) }} sources={sources} onChanged={refresh} initialDealId={dealFocusId} />}
     </>
   )
 }

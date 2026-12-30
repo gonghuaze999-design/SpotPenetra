@@ -31,7 +31,7 @@ function remainDays(d: Deal): string {
   return `${Math.ceil(days)} 天`
 }
 
-export default function DealPanel({ onClose, sources, onChanged }: { onClose: () => void; sources: SourceRecord[]; onChanged: () => void }) {
+export default function DealPanel({ onClose, sources, onChanged, initialDealId }: { onClose: () => void; sources: SourceRecord[]; onChanged: () => void; initialDealId?: string | null }) {
   const [mode, setMode] = useState<'list' | 'form' | 'detail'>('list')
   const [deals, setDeals] = useState<Deal[]>([])
   const [buyers, setBuyers] = useState<Buyer[]>([])
@@ -51,7 +51,13 @@ export default function DealPanel({ onClose, sources, onChanged }: { onClose: ()
     setDeals(ds); setBuyers(bs)
     return ds
   }
-  useEffect(() => { refresh() }, [])
+  useEffect(() => {
+    refresh().then(() => {
+      if (initialDealId) {
+        getDeal(initialDealId).then((d) => { setViewing(d); setMode('detail') }).catch(() => {})
+      }
+    })
+  }, [])
 
   const afterChange = async () => {
     await refresh()

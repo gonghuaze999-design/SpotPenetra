@@ -343,3 +343,16 @@ export async function addDealLog(id: string, content: string): Promise<void> {
   fd.append('content', content)
   await apiFetch(`/api/deals/${id}/logs`, { method: 'POST', body: fd })
 }
+
+// ---------- 全局搜索 ----------
+export interface SearchResults {
+  sources: SourceRecord[]
+  buyers: Buyer[]
+  deals: Deal[]
+}
+
+export async function searchAll(q: string): Promise<SearchResults> {
+  const r = await apiFetch(`/api/search?q=${encodeURIComponent(q)}`)
+  if (!r.ok) return { sources: [], buyers: [], deals: [] }
+  return r.json()
+}

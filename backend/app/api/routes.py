@@ -9,15 +9,18 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..core import config
 from ..core.database import get_db
 from ..models import (
+    Buyer,
     ConfigSheet,
     ConfigSheetFile,
     ContractFile,
     ContractTemplate,
+    Deal,
     EditLog,
     Link,
     SourceRecord,
@@ -25,7 +28,8 @@ from ..models import (
 )
 from ..schemas.schemas import LinkCreate, ParseOut, SourceCreate, SourceOut, SourceUpdate
 from ..services import auth, clip, contract_text, gemini_client, images, matching, risk
-from .routes_deal import active_deal_map
+from .routes_buyer import _buyer_out
+from .routes_deal import _deal_out, active_deal_map
 
 router = APIRouter(dependencies=[Depends(auth.get_current_user)])
 
@@ -580,3 +584,66 @@ async def finder(
     image_bytes = await image.read() if image else None
     owner = auth.get_owner_filter(user, scope)
     return matching.finder(db, query_text=query, image_bytes=image_bytes, owner_id=owner)
+
+
+@router.get("/search")
+def search_all(
+    q: str = "",
+    scope: str = "self",
+    db: Session = Depends(get_db),
+    user: User = Depends(auth.get_current_user),
+):
+    """全局关键字搜索：货源 / 买家（含对接人微信名、手机号）/ 跟单。"""
+    q = (q or "").strip()
+    if not q:
+        return {"sources": [], "buyers": [], "deals": []}
+    like = f"%{q}%"
+    owner = auth.get_owner_filter(user, scope)
+
+    sq = db.query(SourceRecord)
+    if owner:
+        sq = sq.filter(SourceRecord.owner_id == owner)
+    sq = sq.filter(or_(
+        SourceRecord.record_no.like(like),
+        SourceRecord.seller_entity.like(like),
+        SourceRecord.config_type.like(like),
+        SourceRecord.location.like(like),
+        SourceRecord.remark.like(like),
+        SourceRecord.config_params.like(like),
+    )).limit(20)
+    follow_map = active_deal_map(db, owner)
+    sources = [_source_out(r, db, follow_map) for r in sq.all()]
+
+    bq = db.query(Buyer)
+    if owner:
+        bq = bq.filter(Buyer.owner_id == owner)
+    bq = bq.filter(or_(
+        Buyer.name.like(like),
+        Buyer.entity_name.like(like),
+        Buyer.credit_code.like(like),
+        Buyer.contact_name.like(like),
+        Buyer.contact_wechat.like(like),
+        Buyer.contact_phone.like(like),
+        Buyer.remark.like(like),
+    )).limit(20)
+    buyers = [_buyer_out(b, db) for b in bq.all()]
+
+    buyer_ids = [r[0] for r in db.query(Buyer.id).filter(or_(
+        Buyer.name.like(like), Buyer.entity_name.like(like),
+        Buyer.contact_wechat.like(like), Buyer.contact_name.like(like),
+    )).all()]
+    source_ids = [r[0] for r in db.query(SourceRecord.id).filter(or_(
+        SourceRecord.record_no.like(like), SourceRecord.seller_entity.like(like),
+    )).all()]
+    dq = db.query(Deal)
+    if owner:
+        dq = dq.filter(Deal.owner_id == owner)
+    conds = [Deal.title.like(like), Deal.remark.like(like)]
+    if buyer_ids:
+        conds.append(Deal.buyer_id.in_(buyer_ids))
+    if source_ids:
+        conds.append(Deal.source_id.in_(source_ids))
+    dq = dq.filter(or_(*conds)).limit(20)
+    deals = [_deal_out(db, d) for d in dq.all()]
+
+    return {"sources": sources, "buyers": buyers, "deals": deals}
