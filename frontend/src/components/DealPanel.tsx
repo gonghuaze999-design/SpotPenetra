@@ -155,6 +155,7 @@ export default function DealPanel({ onClose, sources, onChanged }: { onClose: ()
             </div>
           </div>
 
+          {deals.length > 0 && <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>累计 {deals.length} 单 · 成交 {deals.filter((d) => d.status === 'won').length} 单 · 成交率 {Math.round(deals.filter((d) => d.status === 'won').length / deals.length * 100)}%</div>}
           {deals.length === 0 && <div className="muted">暂无跟单，点「新建跟单」把货源与买家匹配起来</div>}
 
           {groups.map((g) => g.list.length === 0 ? null : (
@@ -247,7 +248,7 @@ export default function DealPanel({ onClose, sources, onChanged }: { onClose: ()
 
         {d.title && <div style={{ fontSize: 13, marginBottom: 10 }}>{d.title}</div>}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 14 }}>
           <div style={{ border: '1px solid var(--hairline)', borderRadius: 8, padding: 10, background: 'var(--surface)' }}>
             <div style={{ fontSize: 11, color: 'var(--text-low)', marginBottom: 6 }}>货源</div>
             {d.source ? (

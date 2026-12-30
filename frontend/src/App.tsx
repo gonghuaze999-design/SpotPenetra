@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listLinks, listSources, logout, me, penetra, setScope as setApiScope } from './api'
+import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listDeals, listLinks, listSources, logout, me, penetra, setScope as setApiScope } from './api'
 import type { ChatSource, ConfigSheetInfo, ContractInfo, RiskInfo, UserInfo } from './api'
-import type { MatchResult, SourceRecord } from './types'
+import type { Deal, MatchResult, SourceRecord } from './types'
 import { CONFIG_TYPES, STATUSES, ownerColor } from './constants'
 import Timeline, { type LinkData } from './components/Timeline'
 import SourceForm from './components/SourceForm'
@@ -25,6 +25,7 @@ function ConfigLine({ cp }: { cp: SourceRecord['config_params'] }) {
 export default function App() {
   const [sources, setSources] = useState<SourceRecord[]>([])
   const [links, setLinks] = useState<LinkData[]>([])
+  const [deals, setDeals] = useState<Deal[]>([])
   const [showForm, setShowForm] = useState(false)
   const [selected, setSelected] = useState<SourceRecord | null>(null)
   const [editing, setEditing] = useState<SourceRecord | null>(null)
@@ -56,6 +57,8 @@ export default function App() {
     setSources(s)
     const l = await listLinks().catch(() => [] as LinkData[])
     setLinks(l)
+    const d = await listDeals().catch(() => [] as Deal[])
+    setDeals(d)
     return s
   }, [])
 
@@ -139,6 +142,7 @@ export default function App() {
   }
 
   const myLinks = selected ? links.filter((l) => l.source_a_id === selected.id || l.source_b_id === selected.id) : []
+  const myDeals = selected ? deals.filter((d) => d.source_id === selected.id) : []
   const selTotal = selected && selected.price && selected.quantity ? selected.price * selected.quantity : null
 
   if (!authReady) return null
@@ -161,30 +165,24 @@ export default function App() {
           />
           <button onClick={() => runFinder()}>Finder</button>
           <button title="上传图片反查" onClick={() => finderFileRef.current?.click()}>📷 图查</button>
+          <button className="filter-toggle" onClick={() => setShowFilters(v => !v)}>筛选</button>
         </div>
         <button onClick={() => setShowBuyers(true)}>👥 买家</button>
         <button onClick={() => setShowDeals(true)}>📋 跟单</button>
-        <button onClick={async () => setRisks(await getRisks())}>⚠ 风险</button>
-        <button className="filter-toggle" onClick={() => setShowFilters(v => !v)}>筛选</button>
         <div className="more-wrap">
           <button onClick={() => setShowMore(v => !v)}>更多 ▾</button>
           {showMore && (
             <div className="more-menu">
+              <span className="more-user mono">{authUser.username}{authUser.role === 'admin' ? ' · 管理员' : ''}</span>
+              <button onClick={async () => { setShowMore(false); setRisks(await getRisks()) }}>⚠ 风险预警</button>
+              {authUser.role === 'admin' && <button onClick={() => { setShowMore(false); changeScope(scope === 'all' ? 'self' : 'all') }}>数据范围：{scope === 'all' ? '全部数据' : '我的数据'}</button>}
               <button onClick={() => { setShowMore(false); chatFileRef.current?.click() }}>导入聊天</button>
               <button onClick={() => { setShowMore(false); window.open('/manual.html', '_blank') }}>📖 手册</button>
               {authUser.role === 'admin' && <button onClick={() => { setShowMore(false); setShowUsers(true) }}>用户管理</button>}
+              <button onClick={async () => { setShowMore(false); await logout(); setAuthUser(null) }}>退出登录</button>
             </div>
           )}
         </div>
-        <span style={{ color: 'var(--text-mid)', fontSize: 12 }} className="mono">{authUser.username}</span>
-        {authUser.role === 'admin' && (
-          <div className="scope-toggle" title="数据范围">
-            <button className={scope === 'self' ? 'scope-on' : ''} onClick={() => changeScope('self')}>我的</button>
-            <button className={scope === 'all' ? 'scope-on' : ''} onClick={() => changeScope('all')}>全部</button>
-          </div>
-        )}
-        <button onClick={async () => { await logout(); setAuthUser(null) }}>退出</button>
-        <span className="live">LIVE ●</span>
         <button className="primary" onClick={() => setShowForm(true)}>+ 新货源</button>
       </div>
 
@@ -267,6 +265,21 @@ export default function App() {
                   {selected.owner_id !== authUser.id && <span style={{ color: 'var(--violet)', fontSize: 11 }}>(他人)</span>}
                 </span>
               </div>
+
+              {myDeals.length > 0 && (
+                <>
+                  <h3>已匹配买家（跟单）</h3>
+                  {myDeals.map((d) => (
+                    <div key={d.id} className="kv">
+                      <span className="k" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: d.status === 'active' ? '#34d399' : '#64748b', flex: 'none' }} />
+                        {d.buyer?.name ?? d.buyer_id.slice(0, 8)}
+                      </span>
+                      <span className="v" style={{ color: d.status === 'active' ? 'var(--green)' : 'var(--text-mid)' }}>{d.status === 'active' ? '跟进中' : '已完结'}</span>
+                    </div>
+                  ))}
+                </>
+              )}
 
               {selected.trade_flow && (
                 <>

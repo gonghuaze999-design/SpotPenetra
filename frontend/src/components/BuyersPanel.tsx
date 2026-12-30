@@ -325,7 +325,7 @@ export default function BuyersPanel({ onClose }: { onClose: () => void }) {
           </div>
         ))}
 
-        <div style={{ fontSize: 11, color: 'var(--text-low)', letterSpacing: '.06em', margin: '14px 0 8px' }}>历史跟单 · {myDeals.length}</div>
+        <div style={{ fontSize: 11, color: 'var(--text-low)', letterSpacing: '.06em', margin: '14px 0 8px' }}>历史跟单 · {myDeals.length}（成交 {myDeals.filter((d) => d.status === 'won').length}）</div>
         {myDeals.length === 0 && <div className="muted" style={{ fontSize: 12 }}>暂无跟单记录</div>}
         {myDeals.map((d) => (
           <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', borderBottom: '1px solid var(--hairline-soft)', fontSize: 13 }}>
