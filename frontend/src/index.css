@@ -68,6 +68,14 @@ body::before {
 .topbar .live { color: var(--accent); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
 .topbar .spacer { flex: 1; }
 
+/* 时间轴右上角「重置视图」按钮 */
+.tl-reset {
+  position: absolute; top: 10px; right: 14px;
+  padding: 3px 12px; font-size: 12px;
+  background: var(--surface); border: 1px solid var(--hairline);
+  border-radius: 6px; color: var(--text-hi); cursor: pointer;
+}
+
 /* ---------- 控件 ---------- */
 button {
   background: var(--surface); border: 1px solid var(--hairline);
@@ -196,6 +204,9 @@ textarea { font-family: var(--sans); line-height: 1.6; }
   .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(4,7,11,.6); backdrop-filter: blur(2px); }
   .sidebar-close { display: inline-flex; }
   .main { flex: 1; height: auto; min-height: 0; }
+
+  /* 移动端：图例换行占两行，重置视图按钮下移避开图例 */
+  .tl-reset { top: 44px; }
 
   .drawer { width: 100%; height: 74%; top: auto; bottom: 0; border-left: none; border-top: 1px solid var(--hairline); border-top-left-radius: 14px; border-top-right-radius: 14px; }
 

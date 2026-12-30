@@ -351,7 +351,7 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
         <g ref={axisRef} transform={`translate(0,${densityTop + 6})`} />
       </svg>
 
-      <div style={{ position: 'absolute', top: 10, left: 16, display: 'flex', alignItems: 'center', gap: 14, pointerEvents: 'none' }}>
+      <div style={{ position: 'absolute', top: 10, left: 16, right: 100, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, rowGap: 4, pointerEvents: 'none' }}>
         <span className="mono" style={{ fontSize: 12, color: 'var(--text-mid)' }}>
           {domain ? `${d3.timeFormat('%Y-%m-%d')(domain[0])} — ${d3.timeFormat('%Y-%m-%d')(domain[1])}` : ''}
           {selectedDay ? `  ·  ${selectedDay}` : ''}
@@ -371,7 +371,7 @@ export default function Timeline({ sources, links, selectedId, risks, selfId, on
       </div>
 
       {/* 重置视图 */}
-      <button style={{ position: 'absolute', top: 10, right: 14, padding: '3px 12px', fontSize: 12, background: 'var(--surface)', border: '1px solid var(--hairline)', borderRadius: 6, color: 'var(--text-hi)', cursor: 'pointer' }} onClick={() => { const now = Date.now(); setDomain([new Date(now - 7 * 86400000), new Date(now + 7 * 86400000)]) }}>重置视图</button>
+      <button className="tl-reset" onClick={() => { const now = Date.now(); setDomain([new Date(now - 7 * 86400000), new Date(now + 7 * 86400000)]) }}>重置视图</button>
 
       {/* mini-map 缩略导航 */}
       <div
