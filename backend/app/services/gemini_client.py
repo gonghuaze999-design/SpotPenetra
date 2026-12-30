@@ -33,7 +33,7 @@ PARSE_SCHEMA = types.Schema(
         "seller_entity": types.Schema(type="STRING"),
         "trade_flow": types.Schema(type="STRING"),
         "config_params": types.Schema(type="OBJECT", properties={
-            "brand": types.Schema(type="STRING", enum=["戴尔", "超微", "技嘉", "华硕", "联想"]),
+            "brand": types.Schema(type="STRING", enum=["戴尔", "超微", "技嘉", "华硕", "联想", "英伟达"]),
             "memory_spec": types.Schema(type="STRING", enum=["2T", "3T", "4T"]),
             "network": types.Schema(type="STRING", enum=["CX7", "CX8"]),
             "cooling": types.Schema(type="STRING", enum=["液冷", "风冷"]),
@@ -54,7 +54,7 @@ PARSE_PROMPT = """你是算力服务器现货信息抽取器。从给定图片�
 - status：已成交/已售→"已交易"；暂停→"暂停交易"；现货/在售/放货→"放货中"；无法判断→"未知"。
 - config_type（型号类型，只取其一）：B300 / H200 / B200 / GB300 / GB200 / H200 SXM模组。
 - config_params（配置细节，整机才抽，没有则省略）：
-  - brand：厂商，戴尔(Dell)/超微(Supermicro)/技嘉(Gigabyte)/华硕(Asus)/联想(Lenovo)。
+  - brand：厂商，戴尔(Dell)/超微(Supermicro)/技嘉(Gigabyte)/华硕(Asus)/联想(Lenovo)/英伟达(NVIDIA)。
   - memory_spec：B300 显存总容量，2T / 3T / 4T。
   - network：网卡，CX7 或 CX8。
   - cooling：液冷 或 风冷。
@@ -67,7 +67,7 @@ VALID_TRADE_TYPES = {"国内现货", "香港现货", "境外其他地区现货"}
 VALID_STATUS = {"已交易", "暂停交易", "放货中", "未知"}
 VALID_CURRENCY = {"CNY", "USD"}
 VALID_CONFIG_TYPES = {"B300", "H200", "B200", "GB300", "GB200", "H200 SXM模组"}
-VALID_BRAND = {"戴尔", "超微", "技嘉", "华硕", "联想"}
+VALID_BRAND = {"戴尔", "超微", "技嘉", "华硕", "联想", "英伟达"}
 VALID_MEM = {"2T", "3T", "4T"}
 VALID_NET = {"CX7", "CX8"}
 VALID_COOL = {"液冷", "风冷"}
@@ -114,6 +114,7 @@ def _norm_config_params(cp) -> dict:
         "gigabyte": "技嘉", "技嘉": "技嘉",
         "asus": "华硕", "华硕": "华硕",
         "lenovo": "联想", "联想": "联想",
+        "nvidia": "英伟达", "英伟达": "英伟达", "NVIDIA": "英伟达",
     })
     out["memory_spec"] = _pick(str(cp.get("memory_spec") or ""), VALID_MEM, {})
     out["network"] = _pick(str(cp.get("network") or "").upper(), VALID_NET, {})
@@ -220,7 +221,7 @@ CHAT_SCHEMA = types.Schema(
         "seller_entity": types.Schema(type="STRING"),
         "trade_flow": types.Schema(type="STRING"),
         "config_params": types.Schema(type="OBJECT", properties={
-            "brand": types.Schema(type="STRING", enum=["戴尔", "超微", "技嘉", "华硕", "联想"]),
+            "brand": types.Schema(type="STRING", enum=["戴尔", "超微", "技嘉", "华硕", "联想", "英伟达"]),
             "memory_spec": types.Schema(type="STRING", enum=["2T", "3T", "4T"]),
             "network": types.Schema(type="STRING", enum=["CX7", "CX8"]),
             "cooling": types.Schema(type="STRING", enum=["液冷", "风冷"]),
