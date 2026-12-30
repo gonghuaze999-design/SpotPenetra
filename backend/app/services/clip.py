@@ -12,8 +12,9 @@ def _load():
     if _model is None:
         import torch
         from transformers import CLIPModel, CLIPProcessor
-        _model = CLIPModel.from_pretrained(MODEL_NAME)
-        _processor = CLIPProcessor.from_pretrained(MODEL_NAME)
+        # local_files_only：只用本地缓存，绝不现场下载（否则首次上传会阻塞在 600MB 下载上）
+        _model = CLIPModel.from_pretrained(MODEL_NAME, local_files_only=True)
+        _processor = CLIPProcessor.from_pretrained(MODEL_NAME, local_files_only=True)
         _model.eval()
     return _model, _processor
 
