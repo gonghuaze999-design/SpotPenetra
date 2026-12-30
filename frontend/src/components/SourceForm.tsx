@@ -119,7 +119,7 @@ export default function SourceForm({ onCreated, onClose }: Props) {
             <button onClick={addContract}>+ 添加合同</button>
           </div>
 
-          <input ref={fileRef} type="file" multiple accept="image/*,.pdf" hidden onChange={(e) => { setImages((prev) => [...prev, ...Array.from(e.target.files ?? [])]); e.target.value = '' }} />
+          <input ref={fileRef} type="file" multiple accept="image/*,.pdf" hidden onChange={(e) => { const fs = Array.from(e.target.files ?? []); setImages((prev) => [...prev, ...fs]); e.target.value = '' }} />
           <input ref={contractRef} type="file" multiple hidden onChange={(e) => { onContractFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
 
           {/* 配置单预览 */}

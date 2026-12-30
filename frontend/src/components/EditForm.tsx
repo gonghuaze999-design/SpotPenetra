@@ -134,7 +134,7 @@ export default function EditForm({ source, onSaved, onClose }: Props) {
             <button onClick={() => fileRef.current?.click()}>+ 配置单 {newImages.length ? `(${newImages.length})` : ''}</button>
             <button onClick={addGroup}>+ 合同</button>
           </div>
-          <input ref={fileRef} type="file" multiple accept="image/*,.pdf" hidden onChange={(e) => { setNewImages((prev) => [...prev, ...Array.from(e.target.files ?? [])]); e.target.value = '' }} />
+          <input ref={fileRef} type="file" multiple accept="image/*,.pdf" hidden onChange={(e) => { const fs = Array.from(e.target.files ?? []); setNewImages((prev) => [...prev, ...fs]); e.target.value = '' }} />
           <input ref={contractRef} type="file" multiple hidden onChange={(e) => { onContractFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
           {newGroups.map((g, i) => (
             <div key={i} style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
