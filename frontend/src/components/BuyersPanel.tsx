@@ -175,6 +175,27 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
     setViewAtt({ url, kind, name })
   }
 
+  const downloadAttachment = async (b: Buyer, attId: string, name: string) => {
+    const blob = await getBuyerAttachmentBlob(b.id, attId)
+    if (!blob) return
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const attType = (name: string, kind: string) => {
+    const l = name.toLowerCase()
+    if (kind === 'video' || /\.(mp4|mov|webm|m4v)$/.test(l)) return 'video'
+    if (/\.pdf$/.test(l)) return 'pdf'
+    if (/\.(png|jpe?g|webp|gif|bmp)$/.test(l)) return 'image'
+    return 'other'
+  }
+
   const filtered = buyers.filter((b) =>
     !search.trim() ||
     (b.name ?? '').includes(search.trim()) ||
@@ -329,6 +350,7 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
           <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 13 }}>
             <span onClick={() => viewAttachment(b, a.id, a.kind, a.name)} style={{ cursor: 'pointer', color: 'var(--blue)', flex: 1 }}>{a.kind === 'video' ? '🎬' : a.kind === 'license' ? '🪪' : '📎'} {a.name}</span>
             <span className="muted" style={{ fontSize: 11 }}>{kindLabel(a.kind)}</span>
+            <button className="ghost" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => downloadAttachment(b, a.id, a.name)}>⬇ 下载</button>
             <button className="danger" style={{ padding: '2px 8px', fontSize: 11 }} onClick={async () => { await deleteBuyerAttachment(b.id, a.id); await refresh(); setViewing((await listBuyers()).find((x) => x.id === b.id) ?? null) }}>删除</button>
           </div>
         ))}
@@ -345,14 +367,19 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
 
       {viewAtt && (
         <div className="overlay" style={{ zIndex: 60 }}>
-          <div className="panel" style={{ width: 560, maxHeight: '84vh' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <b>{viewAtt.name}</b>
+          <div className="panel" style={{ width: 640, maxHeight: '88vh' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
+              <b style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{viewAtt.name}</b>
+              <a href={viewAtt.url} download={viewAtt.name}><button className="ghost" style={{ padding: '4px 10px', fontSize: 12 }}>⬇ 下载</button></a>
               <button className="ghost" onClick={() => { URL.revokeObjectURL(viewAtt.url); setViewAtt(null) }}>关闭</button>
             </div>
-            {viewAtt.kind === 'video' || viewAtt.url.endsWith('.mp4')
+            {attType(viewAtt.name, viewAtt.kind) === 'video'
               ? <video src={viewAtt.url} controls style={{ width: '100%', maxHeight: '70vh' }} />
-              : <img src={viewAtt.url} style={{ width: '100%', borderRadius: 8 }} />}
+              : attType(viewAtt.name, viewAtt.kind) === 'pdf'
+                ? <iframe src={viewAtt.url} title={viewAtt.name} style={{ width: '100%', height: '70vh', border: 'none', borderRadius: 8 }} />
+                : attType(viewAtt.name, viewAtt.kind) === 'image'
+                  ? <img src={viewAtt.url} style={{ width: '100%', borderRadius: 8 }} />
+                  : <div className="muted" style={{ padding: '40px 0', textAlign: 'center' }}>该文件类型不支持在线预览，请点击上方「⬇ 下载」查看</div>}
           </div>
         </div>
       )}

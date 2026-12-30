@@ -118,7 +118,7 @@ def _apply_tags(db: Session, buyer_id: str, tag_ids: Optional[List[str]]) -> Non
             db.add(BuyerTagLink(buyer_id=buyer_id, tag_id=tag.id))
 
 
-@router.post("/license-ocr")
+@router.post("/buyers/license-ocr")
 async def license_ocr(file: UploadFile = File(...)):
     """上传营业执照图片，Gemini 识别主体信息，返回字段（识别结果无论成败都由用户确认后入库）。"""
     data = await file.read()
