@@ -266,20 +266,24 @@ def parse_chat(text: str) -> list:
 LICENSE_SCHEMA = types.Schema(
     type="OBJECT",
     properties={
-        "entity_name": types.Schema(type="STRING", description="企业主体名称"),
-        "credit_code": types.Schema(type="STRING", description="统一社会信用代码，18 位数字+字母"),
-        "reg_capital": types.Schema(type="STRING", description="注册资本，如「1000万元人民币」"),
+        "entity_name": types.Schema(type="STRING", description="企业主体名称（中英文均可，香港公司以证书上名称为准）"),
+        "credit_code": types.Schema(type="STRING", description="统一社会信用代码（18位）或香港公司编号/商业登记证号码（CR/BR No.）"),
+        "reg_capital": types.Schema(type="STRING", description="注册资本/股本，如「1000万元人民币」"),
         "reg_date": types.Schema(type="STRING", description="成立/注册日期，YYYY-MM-DD"),
         "address": types.Schema(type="STRING", description="注册地址/住所"),
-        "legal_rep": types.Schema(type="STRING", description="法定代表人姓名"),
+        "legal_rep": types.Schema(type="STRING", description="法定代表人姓名或董事姓名"),
     },
 )
 
-LICENSE_PROMPT = """你是营业执照信息识别器。从图片中识别企业主体信息，按输出 schema 返回 JSON。
+LICENSE_PROMPT = """你是企业主体证件信息识别器。从用户提供的图片或 PDF 中识别企业主体信息，按输出 schema 返回 JSON。
+支持证件类型：中国大陆营业执照、香港公司注册证明书（Certificate of Incorporation，即 CIS）、香港商业登记证（Business Registration Certificate）等。
 口径：
-- 统一社会信用代码为 18 位（数字+大写字母），注意区分 0/O、1/I、2/Z。
-- 识别不清或图中没有的字段，返回空字符串 ""，不要瞎编。
-- 日期统一为 YYYY-MM-DD 格式，无法判断则留空。
+- entity_name：企业主体名称，香港公司按证书上的正式名称（英文或中文）填写。
+- credit_code：中国大陆填 18 位统一社会信用代码（数字+大写字母，注意区分 0/O、1/I、2/Z）；香港公司填公司编号（CR No.）或商业登记证号码（BR No.）。
+- reg_capital：中国大陆填注册资本；香港公司若证书上无则留空。
+- reg_date：成立/注册日期（Date of Incorporation），统一 YYYY-MM-DD。
+- legal_rep：中国大陆填法定代表人；香港公司若证书上无则留空。
+- 识别不清、多页中不一致或图中没有的字段，返回空字符串 ""，不要瞎编。
 """
 
 

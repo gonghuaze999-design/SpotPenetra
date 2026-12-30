@@ -33,6 +33,10 @@ def _mime_of(filename: str) -> str:
         return "video/mp4"
     if lower.endswith(".pdf"):
         return "application/pdf"
+    if lower.endswith(".docx"):
+        return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    if lower.endswith(".doc"):
+        return "application/msword"
     return "application/octet-stream"
 
 

@@ -6,7 +6,7 @@ import {
 import type { Buyer, BuyerTag, Deal } from '../types'
 
 const CONTACT_ROLES: [string, string][] = [['buyer', '买家'], ['middleman', '中间人']]
-const ATT_KINDS: [string, string][] = [['license', '营业执照'], ['bank', '银行截图'], ['video', '验资视频'], ['intro', '企业介绍']]
+const ATT_KINDS: [string, string][] = [['license', '营业执照/注册证书'], ['bank', '资金/银行截图'], ['contract', '合同文档'], ['video', '验资视频'], ['intro', '企业介绍']]
 
 const roleLabel = (r?: string | null) => CONTACT_ROLES.find(([k]) => k === r)?.[1] ?? '—'
 const kindLabel = (k: string) => ATT_KINDS.find(([x]) => x === k)?.[1] ?? k
@@ -258,9 +258,9 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
           </div>
 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, padding: 10, border: '1px dashed var(--hairline)', borderRadius: 8 }}>
-            <input ref={licenseRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) runOcr(f); e.target.value = '' }} />
-            <button onClick={() => licenseRef.current?.click()} disabled={ocrBusy}>{ocrBusy ? '识别中…' : '📷 上传营业执照自动识别'}</button>
-            <span className="muted" style={{ fontSize: 11 }}>识别结果请核对确认后保存，识别不清的字段请手动填写</span>
+            <input ref={licenseRef} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) runOcr(f); e.target.value = '' }} />
+            <button onClick={() => licenseRef.current?.click()} disabled={ocrBusy}>{ocrBusy ? '识别中…' : '📷 上传营业执照/注册证书识别'}</button>
+            <span className="muted" style={{ fontSize: 11 }}>支持图片或 PDF（含香港公司注册证书 CIS），识别结果请核对确认后保存，识别不清的字段请手动填写</span>
           </div>
 
           <div style={{ fontSize: 11, color: 'var(--text-low)', letterSpacing: '.06em', marginBottom: 8 }}>主体信息</div>
@@ -343,8 +343,8 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
         <div style={{ fontSize: 11, color: 'var(--text-low)', letterSpacing: '.06em', margin: '14px 0 8px' }}>附件</div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 8 }}>
           <select value={attKind} onChange={(e) => setAttKind(e.target.value)} style={{ width: 140 }}>{ATT_KINDS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-          <input ref={attRef} type="file" accept="image/*,video/*,.pdf" hidden onChange={(e) => uploadAtt(e.target.files)} />
-          <button onClick={() => attRef.current?.click()} disabled={busy}>上传</button>
+          <input ref={attRef} type="file" accept="image/*,video/*,.pdf,.doc,.docx" multiple hidden onChange={(e) => uploadAtt(e.target.files)} />
+          <button onClick={() => attRef.current?.click()} disabled={busy}>上传（可多选）</button>
         </div>
         {b.attachments.length === 0 && <div className="muted" style={{ fontSize: 12 }}>暂无附件</div>}
         {b.attachments.map((a) => (
