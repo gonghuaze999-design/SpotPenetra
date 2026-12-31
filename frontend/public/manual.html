@@ -54,10 +54,12 @@
   <a href="#penetra">⑥ Penetra 穿透</a>
   <a href="#risks">⑦ 风险预警</a>
   <a href="#users">⑧ 用户管理</a>
-  <a href="#finder">⑨ Finder 反查</a>
-  <a href="#chat">⑩ 聊天记录导入</a>
-  <a href="#scope">⑪ 账户与数据</a>
-  <a href="#mobile">⑫ 移动端使用</a>
+  <a href="#search">⑨ 全局搜索与图查</a>
+  <a href="#buyers">⑩ 买家管理</a>
+  <a href="#deals">⑪ 跟单中心</a>
+  <a href="#chat">⑫ 聊天记录导入</a>
+  <a href="#scope">⑬ 账户与数据</a>
+  <a href="#mobile">⑭ 移动端使用</a>
 </nav>
 
 <main>
@@ -83,9 +85,9 @@
       <li><b>缩放 / 平移</b>：<span class="kbd">滚轮</span> 缩放，<span class="kbd">拖拽</span> 平移；底部 mini-map 点按定位，右上角「重置视图」回到全览。</li>
       <li><b>筛选</b>：左侧按「型号类型 / 状态 / 货主关键词」过滤。</li>
       <li><b>高亮</b>：点时间轴空白处框出当天；点单个货源只亮它自己。</li>
-      <li><b>节点标识</b>：左侧色条=状态，左上角红/黄点=风险，右上角圆点=血缘簇颜色。</li>
+      <li><b>节点标识</b>：左侧色条=状态（放货中蓝 / 已交易绿 / 暂停交易橙 / 未知灰），左上角红/黄点=风险，右上角圆点=血缘簇颜色，<b>卡片顶部中间圆点=重点跟进</b>（黄=跟进中，红=已过期）。</li>
     </ul>
-    <p class="note" style="border-left-color:#2dd4bf;background:rgba(45,212,191,.07);color:#7dd3c0">📱 移动端：单指拖动平移、双指捏合缩放、点「筛选」滑出抽屉，详见 ⑫。</p>
+    <p class="note" style="border-left-color:#2dd4bf;background:rgba(45,212,191,.07);color:#7dd3c0">📱 移动端：单指拖动平移、双指捏合缩放、点「筛选」滑出抽屉，详见 ⑭。</p>
     <figure class="shot"><img src="/manual/02-timeline.png" alt="时间轴主页"><figcaption>时间轴主页：主子层级 + 血缘连线 + 成交量密度带</figcaption></figure>
   </section>
 
@@ -149,17 +151,49 @@
     <figure class="shot"><img src="/manual/08-users.png" alt="用户管理"><figcaption>用户管理：停用 / 启用用户</figcaption></figure>
   </section>
 
-  <!-- Finder -->
-  <section id="finder">
-    <h2>⑨ Finder 全局反查</h2>
-    <div class="step"><span class="n">1</span><div>顶栏输入<b>公司名 / 参数</b>（如 <code>B300 288GB 香港</code>）→ 点「Finder」。</div></div>
-    <div class="step"><span class="n">2</span><div>或点「<b>📷 图查</b>」上传一张配置单图 → 直接按图反查历史货源。</div></div>
-    <p>结果按匹配度排序，展示各维度命中情况。</p>
+  <!-- 全局搜索与图查 -->
+  <section id="search">
+    <h2>⑨ 全局搜索与图查</h2>
+    <div class="step"><span class="n">1</span><div>顶栏搜索框输入关键字——货源编号、买家名、<b>微信名</b>、<b>手机号</b>、跟单等——回车或点「搜索」，结果按「货源 / 买家 / 跟单」分组列出，点结果直接跳转。</div></div>
+    <div class="step"><span class="n">2</span><div>点「<b>📷 图查</b>」上传一张配置单图 → 按图反查历史货源，结果按匹配度排序，展示各维度命中情况。</div></div>
+  </section>
+
+  <!-- 买家管理 -->
+  <section id="buyers">
+    <h2>⑩ 买家管理</h2>
+    <p>点顶栏「<b>👥 买家</b>」进入买家库，管理交易对手方信息，并与货源做跟单匹配。</p>
+    <h3>新建买家</h3>
+    <ul>
+      <li><b>主体信息</b>：缺省名称（必填，如「深圳某某」）、主体名称、统一社会信用代码、注册资本、注册时间、注册地址、法定代表人。</li>
+      <li><b>联系人</b>：联系人姓名、<b>微信名</b>、身份（买家/中间人）、<b>手机号</b>。</li>
+      <li><b>标签</b>：每个账户有自己独立的标签库，可给买家打标签分类。</li>
+    </ul>
+    <h3>营业执照识别</h3>
+    <p>上传<b>营业执照图片或 PDF</b>（含香港公司注册证书 <b>CIS</b> / 商业登记证），AI 自动识别主体信息回填。识别结果<b>无论成功与否都要核对确认</b>，识别不清的字段请手动补填；营业执照会<b>自动保存为附件</b>。</p>
+    <h3>附件</h3>
+    <ul>
+      <li>类别：营业执照/注册证书、资金/银行截图、<b>合同文档</b>、验资视频、企业介绍。</li>
+      <li>每类可<b>一次上传多份</b>，支持在线预览（图片 / PDF / 视频）与下载。</li>
+    </ul>
+    <p>买家详情里会展示「历史跟单 · N（成交 M）」，一眼看清该买家的跟单与成交情况。</p>
+  </section>
+
+  <!-- 跟单中心 -->
+  <section id="deals">
+    <h2>⑪ 跟单中心</h2>
+    <p>点顶栏「<b>📋 跟单</b>」进入跟单中心，把货源与买家建立跟单关系，跟踪成交进展。</p>
+    <div class="step"><span class="n">1</span><div>点「<b>+ 新建跟单</b>」→ 选货源 + 买家 + 有效期（默认 7 天）。</div></div>
+    <div class="step"><span class="n">2</span><div>在跟单详情里<b>记日志</b>（最新在上）、<b>续期</b>（延长有效期）、或<b>完结</b>（已成交 / 已暂停 / 已结束 / 货被他人订走）。</div></div>
+    <ul>
+      <li><b>跟单状态</b>：进行中、今日到期、已过期、已完结。</li>
+      <li><b>重点跟进标记</b>：货源一旦有进行中的跟单，时间轴上自动标「跟进中」<b style="color:#fbbf24">黄点</b>；跟单到期未完结则转「已过期」<b style="color:#f87171">红点</b>。标记随跟单实时联动，无需手动维护。</li>
+      <li>跟单到期只会进入「已过期」，<b>不会自动完结</b>，需手动续期或完结。</li>
+    </ul>
   </section>
 
   <!-- 聊天导入 -->
   <section id="chat">
-    <h2>⑩ 聊天记录批量导入</h2>
+    <h2>⑫ 聊天记录批量导入</h2>
     <div class="step"><span class="n">1</span><div>用第三方工具（微信 PC 端 WeChatExporter / 安卓「留痕」）把聊天记录导出为 <b>TXT / HTML</b> 格式。</div></div>
     <div class="step"><span class="n">2</span><div>顶栏点「<b>更多 ▾</b>」→「<b>导入聊天</b>」→ 上传文件 → 系统自动识别出所有货源报价（忽略闲聊、提取时间）。</div></div>
     <div class="step"><span class="n">3</span><div>核对识别结果 → 点「<b>全部入库</b>」。</div></div>
@@ -167,13 +201,14 @@
 
   <!-- 账户与数据 -->
   <section id="scope">
-    <h2>⑪ 账户与数据</h2>
+    <h2>⑬ 账户与数据</h2>
     <p>每个账户的数据<b>相互独立</b>：登录后只显示你自己录入的货源，各账户之间互不可见；你只能编辑 / 删除自己名下的货源。</p>
+    <p><b>管理员</b>可在「更多 ▾」→「数据范围」切换「我的数据 / 全部数据」；在「全部数据」下可查看全平台所有账户的货源（带归属标识），但<b>仍只能编辑 / 删除自己名下的货源</b>。</p>
   </section>
 
   <!-- 移动端 -->
   <section id="mobile">
-    <h2>⑫ 移动端使用</h2>
+    <h2>⑭ 移动端使用</h2>
     <p>手机浏览器打开系统会自动切换移动端布局，无需单独安装。</p>
     <ul>
       <li><b>时间轴手势</b>：<b>单指左右拖动</b>平移，<b>双指捏合</b>缩放，右上角「重置视图」回全览。</li>
