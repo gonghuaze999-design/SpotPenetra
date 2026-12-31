@@ -14,7 +14,7 @@ export interface LinkData {
 const STATUS_COLOR: Record<string, string> = {
   放货中: '#38bdf8',
   已交易: '#34d399',
-  暂停交易: '#fbbf24',
+  暂停交易: '#fb923c',
   未知: '#64748b',
 }
 const TT_SHORT: Record<string, string> = {
