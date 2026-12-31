@@ -35,6 +35,9 @@
   .shot{margin:14px 0;border:1px solid var(--hairline);border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.4)}
   .shot img{width:100%;display:block}
   .shot figcaption{font-size:12px;color:var(--text-low);padding:8px 12px;background:var(--surface)}
+  /* 移动端竖屏截图：限宽并排，避免撑满整行过大 */
+  .phone-shots{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin:14px 0}
+  .phone-shots .shot{flex:0 0 320px;max-width:320px;margin:0}
   .step{display:flex;gap:10px;margin:8px 0;align-items:flex-start}
   .step .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-2);color:#062;text-align:center;line-height:22px;font-weight:700;font-size:13px}
   .kbd{border:1px solid var(--hairline);border-bottom-width:2px;border-radius:5px;padding:1px 7px;font-size:12px;color:var(--text-mid);background:var(--elevated)}
@@ -216,8 +219,10 @@
       <li><b>顶栏</b>：不常用功能（导入聊天 / 手册 / 用户管理）收进「更多 ▾」。</li>
       <li><b>详情抽屉</b>：从底部滑出。</li>
     </ul>
-    <figure class="shot"><img src="/manual/10-mobile.png" alt="移动端时间轴"><figcaption>移动端时间轴</figcaption></figure>
-    <figure class="shot"><img src="/manual/11-mobile-filters.png" alt="移动端筛选抽屉"><figcaption>移动端筛选抽屉</figcaption></figure>
+    <div class="phone-shots">
+      <figure class="shot"><img src="/manual/10-mobile.png" alt="移动端时间轴"><figcaption>移动端时间轴</figcaption></figure>
+      <figure class="shot"><img src="/manual/11-mobile-filters.png" alt="移动端筛选抽屉"><figcaption>移动端筛选抽屉</figcaption></figure>
+    </div>
   </section>
 
   <p style="color:var(--text-low);font-size:12px;border-top:1px solid var(--hairline);padding-top:16px;margin-top:40px">SpotPenetra 操作手册 · 本机运行 · 数据本地存储</p>
