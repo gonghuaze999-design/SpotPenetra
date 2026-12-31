@@ -37,7 +37,7 @@ PARSE_SCHEMA = types.Schema(
             "memory_spec": types.Schema(type="STRING", enum=["2T", "3T", "4T"]),
             "network": types.Schema(type="STRING", enum=["CX7", "CX8"]),
             "cooling": types.Schema(type="STRING", enum=["液冷", "风冷"]),
-            "condition": types.Schema(type="STRING", enum=["全新整机未拆", "全新整机拆模组", "入境后组装", "国内组装机"]),
+            "condition": types.Schema(type="STRING", enum=["全新整机未拆", "全新整机拆模组", "上架拆机", "入境后组装", "国内组装机"]),
             "gpu_count": types.Schema(type="INTEGER"),
         }),
         "fields_confidence": types.Schema(type="OBJECT"),
@@ -58,7 +58,7 @@ PARSE_PROMPT = """你是算力服务器现货信息抽取器。从给定图片�
   - memory_spec：B300 显存总容量，2T / 3T / 4T。
   - network：网卡，CX7 或 CX8。
   - cooling：液冷 或 风冷。
-  - condition：H200 整机状态，全新整机未拆 / 全新整机拆模组 / 入境后组装 / 国内组装机。
+  - condition：H200 整机状态，全新整机未拆 / 全新整机拆模组 / 上架拆机 / 入境后组装 / 国内组装机。
 - seller_entity：公司名或联系人。trade_flow：交易流程。fields_confidence：各字段 0-1 置信度。
 """
 
@@ -71,7 +71,7 @@ VALID_BRAND = {"戴尔", "超微", "技嘉", "华硕", "联想", "英伟达"}
 VALID_MEM = {"2T", "3T", "4T"}
 VALID_NET = {"CX7", "CX8"}
 VALID_COOL = {"液冷", "风冷"}
-VALID_COND = {"全新整机未拆", "全新整机拆模组", "入境后组装", "国内组装机"}
+VALID_COND = {"全新整机未拆", "全新整机拆模组", "上架拆机", "入境后组装", "国内组装机"}
 
 
 def _pick(text: str, valid: set, aliases: dict) -> Optional[str]:
@@ -120,6 +120,7 @@ def _norm_config_params(cp) -> dict:
     out["network"] = _pick(str(cp.get("network") or "").upper(), VALID_NET, {})
     out["cooling"] = _pick(str(cp.get("cooling") or ""), VALID_COOL, {"液": "液冷", "风": "风冷"})
     out["condition"] = _pick(str(cp.get("condition") or ""), VALID_COND, {
+        "上架拆机": "上架拆机",
         "未拆": "全新整机未拆", "全新": "全新整机未拆",
         "拆模组": "全新整机拆模组", "拆机": "全新整机拆模组",
         "入境": "入境后组装", "组装": "国内组装机", "国内组装": "国内组装机",
@@ -225,7 +226,7 @@ CHAT_SCHEMA = types.Schema(
             "memory_spec": types.Schema(type="STRING", enum=["2T", "3T", "4T"]),
             "network": types.Schema(type="STRING", enum=["CX7", "CX8"]),
             "cooling": types.Schema(type="STRING", enum=["液冷", "风冷"]),
-            "condition": types.Schema(type="STRING", enum=["全新整机未拆", "全新整机拆模组", "入境后组装", "国内组装机"]),
+            "condition": types.Schema(type="STRING", enum=["全新整机未拆", "全新整机拆模组", "上架拆机", "入境后组装", "国内组装机"]),
         }),
         "event_time": types.Schema(type="STRING", description="该消息日期 YYYY-MM-DD，没有则省略"),
     }),
