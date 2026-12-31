@@ -32,6 +32,17 @@ cd frontend && npm run dev   # http://127.0.0.1:5173
 
 `.env` 在项目根目录（`GEMINI_API_KEY`、`HTTPS_PROXY/HTTP_PROXY`），不进 git。本机访问 Google 需代理 `127.0.0.1:9567`。
 
+## 换电脑环境准备（项目目录之外还需手动补齐的）
+
+换电脑后进入本目录即可继续开发，但下面这些**不在项目目录里**、不会跟着拷贝，需手动准备：
+
+1. **`.env`**：gitignore 不进 git。若用 git clone 拿代码，需手动复制 `.env`（含 `GEMINI_API_KEY`）。
+2. **Python 虚拟环境**：`backend/.venv` 用绝对路径，换电脑后失效 → 删掉重建：`cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt --proxy http://127.0.0.1:9567`（注意 Python 须 3.9，钉 `cryptography==42.0.8`）。
+3. **node_modules**：`cd frontend && npm install` 重建。
+4. **SSH 密钥**：部署/同步用的 `~/.ssh/capybara.pem` 在用户主目录，需拷贝到新电脑 `~/.ssh/` 并 `chmod 600`。
+5. **代理端口**：本机代理当前是 `127.0.0.1:9567`，新电脑若不同需改 `.env` 的 `HTTPS_PROXY/HTTP_PROXY` 和 CLAUDE 里所有 `9567` 引用。
+6. **CLIP 模型**：首次上传配置单会自动下载（约 600MB，缓存 `~/.cache/huggingface`），代码已设 `local_files_only=True` 不阻塞请求。
+
 ## 部署（用户约定的固定流程）
 
 本地改 → push GitHub → SSH 服务器 → `git pull` → `docker compose up -d --build`。
