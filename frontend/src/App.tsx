@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listDeals, listLinks, listSources, logout, me, penetra, searchAll, setScope as setApiScope } from './api'
+import { createLink, deleteLink, deleteSource, finder, getConfigSheets, getContracts, getRisks, getToken, importChat, listDeals, listLinks, listSources, logout, me, penetra, searchAll } from './api'
 import type { ChatSource, ConfigSheetInfo, ContractInfo, RiskInfo, SearchResults, UserInfo } from './api'
 import type { Buyer, Deal, MatchResult, SourceRecord } from './types'
 import { CONFIG_TYPES, STATUSES, ownerColor } from './constants'
@@ -50,7 +50,6 @@ export default function App() {
   const [showSearch, setShowSearch] = useState(false)
   const [buyerFocusId, setBuyerFocusId] = useState<string | null>(null)
   const [dealFocusId, setDealFocusId] = useState<string | null>(null)
-  const [scope, setScope] = useState<'self' | 'all'>('self')
   const [showFilters, setShowFilters] = useState(false)
   const [showMore, setShowMore] = useState(false)
   const finderFileRef = useRef<HTMLInputElement>(null)
@@ -66,12 +65,7 @@ export default function App() {
     return s
   }, [])
 
-  const changeScope = (s: 'self' | 'all') => {
-    setScope(s)
-    setApiScope(s)
-  }
-
-  useEffect(() => { if (authUser) refresh() }, [refresh, authUser, scope])
+  useEffect(() => { if (authUser) refresh() }, [refresh, authUser])
 
   // 定时自动刷新：让跟单到期（跟进中→已过期）等时间驱动的状态变化自动反映，无需手动刷新页面
   useEffect(() => {
@@ -99,7 +93,7 @@ export default function App() {
       rs.forEach((r) => { if (!m[r.source_id] || order[r.severity] > order[m[r.source_id]]) m[r.source_id] = r.severity })
       setRiskMap(m)
     }).catch(() => {})
-  }, [sources, authUser, scope])
+  }, [sources, authUser])
 
   useEffect(() => {
     if (selected) {
@@ -235,7 +229,6 @@ export default function App() {
             <div className="more-menu">
               <span className="more-user mono">{authUser.username}{authUser.role === 'admin' ? ' · 管理员' : ''}</span>
               <button onClick={async () => { setShowMore(false); setRisks(await getRisks()) }}>⚠ 风险预警</button>
-              {authUser.role === 'admin' && <button onClick={() => { setShowMore(false); changeScope(scope === 'all' ? 'self' : 'all') }}>数据范围：{scope === 'all' ? '全部数据' : '我的数据'}</button>}
               <button onClick={() => { setShowMore(false); chatFileRef.current?.click() }}>导入聊天</button>
               <button onClick={() => { setShowMore(false); window.open('/manual.html', '_blank') }}>📖 手册</button>
               {authUser.role === 'admin' && <button onClick={() => { setShowMore(false); setShowUsers(true) }}>用户管理</button>}

@@ -13,11 +13,7 @@ export function getToken() {
   return token
 }
 
-// ---------- scope 管理（数据隔离：self=只看自己 / all=admin 全平台）----------
-let scope: 'self' | 'all' = 'self'
-export function setScope(s: 'self' | 'all') { scope = s }
-export function getScope() { return scope }
-
+// 数据隔离固定为「只看自己」（scope=self）；管理员全平台视图已移除。
 async function apiFetch(url: string, opts: RequestInit = {}) {
   const headers = new Headers(opts.headers)
   if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -25,7 +21,7 @@ async function apiFetch(url: string, opts: RequestInit = {}) {
     headers.set('Content-Type', 'application/json')
   }
   const sep = url.includes('?') ? '&' : '?'
-  const r = await fetch(url + `${sep}scope=${scope}`, { ...opts, headers })
+  const r = await fetch(url + `${sep}scope=self`, { ...opts, headers })
   if (r.status === 401) {
     setToken(null)
     window.dispatchEvent(new Event('sp-logout'))
