@@ -15,7 +15,7 @@ export default function UsersPanel({ onClose }: { onClose: () => void }) {
       <div className="panel" style={{ width: 560 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <b>用户管理</b>
-          <button className="ghost" onClick={onClose}>关闭</button>
+          <button className="ghost btn-sm" onClick={onClose}>关闭</button>
         </div>
 
         {users.map((u) => (
@@ -28,9 +28,9 @@ export default function UsersPanel({ onClose }: { onClose: () => void }) {
             {u.role !== 'admin' && (
               <div style={{ display: 'flex', gap: 6 }}>
                 {u.status === 'disabled' ? (
-                  <button className="primary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => { await enableUser(u.id); refresh() }}>启用</button>
+                  <button className="primary btn-sm" onClick={async () => { await enableUser(u.id); refresh() }}>启用</button>
                 ) : (
-                  <button className="danger" style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => { await disableUser(u.id); refresh() }}>停用</button>
+                  <button className="danger btn-sm" onClick={async () => { await disableUser(u.id); refresh() }}>停用</button>
                 )}
               </div>
             )}

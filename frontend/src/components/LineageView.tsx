@@ -82,8 +82,8 @@ export default function LineageView({ source, sources, links, onClose }: Props) 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <b>血缘树 · {cluster.length} 个节点</b>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="primary" style={{ padding: '6px 12px', fontSize: 12 }} onClick={handleExport}>导出报告</button>
-            <button className="ghost" onClick={onClose}>关闭</button>
+            <button className="primary btn-sm" onClick={handleExport}>导出报告</button>
+            <button className="ghost btn-sm" onClick={onClose}>关闭</button>
           </div>
         </div>
 

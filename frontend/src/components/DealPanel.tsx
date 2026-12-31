@@ -137,8 +137,8 @@ export default function DealPanel({ onClose, sources, onChanged, initialDealId }
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <b>跟单中心</b>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="primary" onClick={openCreate}>+ 新建跟单</button>
-              <button className="ghost" onClick={onClose}>关闭</button>
+              <button className="primary btn-sm" onClick={openCreate}>+ 新建跟单</button>
+              <button className="ghost btn-sm" onClick={onClose}>关闭</button>
             </div>
           </div>
 
@@ -196,7 +196,7 @@ export default function DealPanel({ onClose, sources, onChanged, initialDealId }
         <div className="panel" style={{ width: 560 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <b>新建跟单</b>
-            <button className="ghost" onClick={() => setMode('list')}>返回</button>
+            <button className="ghost btn-sm" onClick={() => setMode('list')}>返回</button>
           </div>
 
           <div className="field-row"><label>货源</label><div className="val">
@@ -247,8 +247,8 @@ export default function DealPanel({ onClose, sources, onChanged, initialDealId }
             <span style={{ fontSize: 12, color: bucket(d) === 'expired' ? '#f87171' : bucket(d) === 'soon' ? '#fbbf24' : 'var(--text-mid)' }}>{remainDays(d)}</span>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="danger" onClick={() => remove(d)}>删除</button>
-            <button className="ghost" onClick={() => setMode('list')}>返回</button>
+            <button className="danger btn-sm" onClick={() => remove(d)}>删除</button>
+            <button className="ghost btn-sm" onClick={() => setMode('list')}>返回</button>
           </div>
         </div>
 
@@ -301,11 +301,11 @@ export default function DealPanel({ onClose, sources, onChanged, initialDealId }
         <div style={{ fontSize: 11, color: 'var(--text-low)', letterSpacing: '.06em', margin: '16px 0 8px' }}>操作</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {TERMINAL.map(([k, v]) => (
-            <button key={k} className={d.status === k ? 'primary' : ''} style={{ padding: '5px 12px', fontSize: 12 }} onClick={() => complete(k)} disabled={d.status === k}>{v}</button>
+            <button key={k} className={d.status === k ? 'primary btn-sm' : 'btn-sm'} onClick={() => complete(k)} disabled={d.status === k}>{v}</button>
           ))}
           <span style={{ width: 1, height: 22, background: 'var(--hairline)', margin: '0 4px' }} />
           <input type="number" min={1} value={renewDays} onChange={(e) => setRenewDays(parseInt(e.target.value) || 3)} style={{ width: 60 }} />
-          <button onClick={renew} style={{ fontSize: 12 }}>续期（天）</button>
+          <button className="btn-sm" onClick={renew}>续期（天）</button>
         </div>
       </div>
     </div>

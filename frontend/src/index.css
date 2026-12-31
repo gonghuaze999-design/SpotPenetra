@@ -58,6 +58,7 @@ body::before {
   border-bottom: 1px solid var(--hairline);
   background: rgba(13, 20, 32, 0.72);
   backdrop-filter: blur(14px);
+  position: relative; z-index: 40;   /* 让顶栏（含搜索下拉/更多菜单）浮在时间轴之上，避免点击穿透 */
 }
 .brand {
   font-weight: 800; font-size: 16px; letter-spacing: 0.03em; white-space: nowrap;
@@ -93,6 +94,8 @@ button.primary:hover { box-shadow: 0 0 18px var(--accent-glow), 0 0 0 1px rgba(4
 button.ghost { background: transparent; }
 button.danger { border-color: rgba(248, 113, 113, 0.35); color: var(--red); }
 button.danger:hover { border-color: var(--red); box-shadow: 0 0 0 1px rgba(248,113,113,.2); }
+/* 小按钮：行内次要操作（下载/撤回/标签/完结/续期/标题行编辑删除关闭等）统一尺寸 */
+button.btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
 
 input[type="text"], input[type="password"], textarea, select {
   background: #0c1119; border: 1px solid var(--hairline);
@@ -229,6 +232,7 @@ textarea { font-family: var(--sans); line-height: 1.6; }
   .field-row label { width: auto; text-align: left; }
   .field-row .val { width: 100%; }
 
-  .panel button, .drawer button, .field-row button, .overlay button { min-height: 40px; }
+  .panel button, .drawer button, .field-row button, .overlay button { min-height: 40px; font-size: 13px; }
+  button.btn-sm { padding: 6px 12px; font-size: 13px; }
   input[type="text"], input[type="password"], textarea, select { font-size: 16px; }
 }

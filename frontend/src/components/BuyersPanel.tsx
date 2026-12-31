@@ -214,8 +214,8 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <b>买家管理 · {buyers.length}</b>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="primary" onClick={openCreate}>+ 新建买家</button>
-              <button className="ghost" onClick={onClose}>关闭</button>
+              <button className="primary btn-sm" onClick={openCreate}>+ 新建买家</button>
+              <button className="ghost btn-sm" onClick={onClose}>关闭</button>
             </div>
           </div>
 
@@ -253,7 +253,7 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <b>{editing ? '编辑买家' : '新建买家'}</b>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="ghost" onClick={() => setMode(viewing ? 'detail' : 'list')}>返回</button>
+              <button className="ghost btn-sm" onClick={() => setMode(viewing ? 'detail' : 'list')}>返回</button>
             </div>
           </div>
 
@@ -283,7 +283,7 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
             {tags.map((t) => {
               const on = selTags.includes(t.id)
               return (
-                <button key={t.id} className={on ? 'primary' : ''} style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setSelTags((s) => on ? s.filter((x) => x !== t.id) : [...s, t.id])}>{t.name}</button>
+                <button key={t.id} className={on ? 'primary btn-sm' : 'btn-sm'} onClick={() => setSelTags((s) => on ? s.filter((x) => x !== t.id) : [...s, t.id])}>{t.name}</button>
               )
             })}
           </div>
@@ -316,9 +316,9 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <b>{b.name}</b>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => openEdit(b)}>编辑</button>
-            <button className="danger" onClick={() => doDelete(b)}>删除</button>
-            <button className="ghost" onClick={() => setMode('list')}>返回</button>
+            <button className="btn-sm" onClick={() => openEdit(b)}>编辑</button>
+            <button className="danger btn-sm" onClick={() => doDelete(b)}>删除</button>
+            <button className="ghost btn-sm" onClick={() => setMode('list')}>返回</button>
           </div>
         </div>
 
@@ -351,8 +351,8 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
           <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 13 }}>
             <span onClick={() => viewAttachment(b, a.id, a.kind, a.name)} style={{ cursor: 'pointer', color: 'var(--blue)', flex: 1 }}>{a.kind === 'video' ? '🎬' : a.kind === 'license' ? '🪪' : '📎'} {a.name}</span>
             <span className="muted" style={{ fontSize: 11 }}>{kindLabel(a.kind)}</span>
-            <button className="ghost" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => downloadAttachment(b, a.id, a.name)}>⬇ 下载</button>
-            <button className="danger" style={{ padding: '2px 8px', fontSize: 11 }} onClick={async () => { await deleteBuyerAttachment(b.id, a.id); await refresh(); setViewing((await listBuyers()).find((x) => x.id === b.id) ?? null) }}>删除</button>
+            <button className="ghost btn-sm" onClick={() => downloadAttachment(b, a.id, a.name)}>⬇ 下载</button>
+            <button className="danger btn-sm" onClick={async () => { await deleteBuyerAttachment(b.id, a.id); await refresh(); setViewing((await listBuyers()).find((x) => x.id === b.id) ?? null) }}>删除</button>
           </div>
         ))}
 
@@ -371,8 +371,8 @@ export default function BuyersPanel({ onClose, initialBuyerId }: { onClose: () =
           <div className="panel" style={{ width: 640, maxHeight: '88vh' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8 }}>
               <b style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{viewAtt.name}</b>
-              <a href={viewAtt.url} download={viewAtt.name}><button className="ghost" style={{ padding: '4px 10px', fontSize: 12 }}>⬇ 下载</button></a>
-              <button className="ghost" onClick={() => { URL.revokeObjectURL(viewAtt.url); setViewAtt(null) }}>关闭</button>
+              <a href={viewAtt.url} download={viewAtt.name}><button className="ghost btn-sm">⬇ 下载</button></a>
+              <button className="ghost btn-sm" onClick={() => { URL.revokeObjectURL(viewAtt.url); setViewAtt(null) }}>关闭</button>
             </div>
             {attType(viewAtt.name, viewAtt.kind) === 'video'
               ? <video src={viewAtt.url} controls style={{ width: '100%', maxHeight: '70vh' }} />

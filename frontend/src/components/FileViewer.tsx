@@ -48,7 +48,7 @@ export default function FileViewer({ fileId, name, onClose }: Props) {
           <b className="mono" style={{ fontSize: 14 }}>{name}</b>
           <div style={{ display: 'flex', gap: 8 }}>
             {url && <a href={url} download={name}><button>⬇ 下载</button></a>}
-            <button className="ghost" onClick={onClose}>关闭</button>
+            <button className="ghost btn-sm" onClick={onClose}>关闭</button>
           </div>
         </div>
 

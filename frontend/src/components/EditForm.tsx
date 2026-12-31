@@ -118,7 +118,7 @@ export default function EditForm({ source, onSaved, onClose }: Props) {
       <div className="panel" style={{ width: 820 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
           <b>编辑货源 · <span className="mono">{source.record_no}</span></b>
-          <button className="ghost" onClick={onClose}>返回</button>
+          <button className="ghost btn-sm" onClick={onClose}>返回</button>
         </div>
 
         {/* 附件管理 */}
@@ -143,7 +143,7 @@ export default function EditForm({ source, onSaved, onClose }: Props) {
               </select>
               <button onClick={() => pickContract(i)}>选文件 {g.files.length ? `(${g.files.length})` : ''}</button>
               <span style={{ fontSize: 11, color: 'var(--text-mid)' }}>{g.files.map((f) => f.name).join('、')}</span>
-              <button className="danger" style={{ padding: '2px 8px', fontSize: 12 }} onClick={() => removeGroup(i)}>×</button>
+              <button className="danger btn-sm" onClick={() => removeGroup(i)}>×</button>
             </div>
           ))}
         </div>
@@ -184,7 +184,7 @@ export default function EditForm({ source, onSaved, onClose }: Props) {
           <textarea className="val" style={{ minHeight: 70 }} placeholder="大小合同 / 其他非标约定" value={remark} onChange={(e) => setRemark(e.target.value)} />
         </div>
 
-        <button className="primary" onClick={save} disabled={busy} style={{ marginTop: 14 }}>{busy ? '保存中…' : '保存'}</button>
+        <button className="primary" onClick={save} disabled={busy} style={{ width: '100%', marginTop: 14 }}>{busy ? '保存中…' : '保存'}</button>
       </div>
     </div>
   )

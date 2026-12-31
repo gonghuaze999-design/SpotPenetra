@@ -293,8 +293,8 @@ export default function App() {
                 <div style={{ display: 'flex', gap: 8 }}>
                   {selected.owner_id === authUser.id && (
                     <>
-                      <button onClick={() => setEditing(selected)} style={{ padding: '4px 10px', fontSize: 12 }}>编辑</button>
-                      <button className="danger" style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => {
+                      <button className="btn-sm" onClick={() => setEditing(selected)}>编辑</button>
+                      <button className="danger btn-sm" onClick={async () => {
                         if (window.confirm(`确定删除货源 ${selected.record_no}？此操作不可恢复。`)) {
                           await deleteSource(selected.id)
                           setSelected(null)
@@ -303,7 +303,7 @@ export default function App() {
                       }}>删除</button>
                     </>
                   )}
-                  <button className="ghost" onClick={() => setSelected(null)}>×</button>
+                  <button className="ghost btn-sm" onClick={() => setSelected(null)}>×</button>
                 </div>
               </div>
 
@@ -395,7 +395,7 @@ export default function App() {
                       <div key={l.id} className="kv">
                         <span className="k mono">{l.type}</span>
                         <span className="v mono">{otherRec?.record_no ?? other.slice(0, 8)}</span>
-                        <button className="danger" style={{ padding: '2px 8px', fontSize: 12 }} onClick={async () => { await deleteLink(l.id); refresh() }}>撤回</button>
+                        <button className="danger btn-sm" onClick={async () => { await deleteLink(l.id); refresh() }}>撤回</button>
                       </div>
                     )
                   })}

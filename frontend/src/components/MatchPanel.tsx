@@ -23,7 +23,7 @@ export default function MatchPanel({ title, results, onConfirm, onView, onClose 
       <div className="panel">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <b>{title} · 命中 {results.length} 个候选</b>
-          <button className="ghost" onClick={onClose}>关闭</button>
+          <button className="ghost btn-sm" onClick={onClose}>关闭</button>
         </div>
 
         {results.length === 0 && <div className="muted">无命中</div>}

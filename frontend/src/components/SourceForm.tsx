@@ -103,7 +103,7 @@ export default function SourceForm({ onCreated, onClose }: Props) {
       <div className="panel" style={{ width: 820 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
           <b>新货源</b>
-          <button className="ghost" onClick={onClose}>返回</button>
+          <button className="ghost btn-sm" onClick={onClose}>返回</button>
         </div>
 
         <div style={{ border: '1px dashed var(--hairline)', borderRadius: 10, padding: 16, marginBottom: 14 }}>
@@ -141,7 +141,7 @@ export default function SourceForm({ onCreated, onClose }: Props) {
               </select>
               <button onClick={() => pickContract(i)}>选择文件 {c.files.length ? `(${c.files.length})` : ''}</button>
               <span style={{ fontSize: 11, color: 'var(--text-mid)' }}>{c.files.map((f) => f.name).join('、')}</span>
-              <button className="danger" style={{ padding: '2px 8px', fontSize: 12 }} onClick={() => removeContract(i)}>×</button>
+              <button className="danger btn-sm" onClick={() => removeContract(i)}>×</button>
             </div>
           ))}
         </div>
@@ -195,7 +195,7 @@ export default function SourceForm({ onCreated, onClose }: Props) {
                 <textarea className="val" placeholder="大小合同 / 其他非标约定事项…" style={{ minHeight: 70 }} value={remark} onChange={(e) => setRemark(e.target.value)} />
               </div>
             </div>
-            <button className="primary" onClick={onSave} style={{ marginTop: 14 }}>入库</button>
+            <button className="primary" onClick={onSave} style={{ width: '100%', marginTop: 14 }}>入库</button>
           </div>
         )}
       </div>

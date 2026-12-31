@@ -15,7 +15,7 @@ export default function RisksPanel({ risks, onClose }: { risks: RiskInfo[]; onCl
       <div className="panel" style={{ width: 640 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <b>风险预警 · {risks.length} 条</b>
-          <button className="ghost" onClick={onClose}>关闭</button>
+          <button className="ghost btn-sm" onClick={onClose}>关闭</button>
         </div>
 
         {risks.length === 0 && <div className="muted">暂无预警</div>}

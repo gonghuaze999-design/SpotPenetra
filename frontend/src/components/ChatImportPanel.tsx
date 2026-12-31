@@ -38,7 +38,7 @@ export default function ChatImportPanel({ sources, onDone, onClose }: Props) {
       <div className="panel" style={{ width: 660 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <b>聊天记录解析 · 识别到 {valid.length} 条货源</b>
-          <button className="ghost" onClick={onClose}>关闭</button>
+          <button className="ghost btn-sm" onClick={onClose}>关闭</button>
         </div>
 
         {valid.length === 0 && <div className="muted">未识别到有效货源信息（可尝试检查导出格式或内容）</div>}
