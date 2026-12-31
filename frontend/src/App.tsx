@@ -73,6 +73,13 @@ export default function App() {
 
   useEffect(() => { if (authUser) refresh() }, [refresh, authUser, scope])
 
+  // 定时自动刷新：让跟单到期（跟进中→已过期）等时间驱动的状态变化自动反映，无需手动刷新页面
+  useEffect(() => {
+    if (!authUser) return
+    const t = setInterval(() => { refresh() }, 60000)
+    return () => clearInterval(t)
+  }, [authUser, refresh])
+
   useEffect(() => {
     if (getToken()) {
       me().then(setAuthUser).catch(() => setAuthUser(null)).finally(() => setAuthReady(true))
